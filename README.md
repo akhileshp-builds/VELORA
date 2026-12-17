@@ -2,351 +2,395 @@
 
 *Where Every Meal Becomes a Memory.*
 
-**VELORA — Restaurant Table Reservation System** is a complete, server-rendered **Python / Django** web application designed for a fine-dining restaurant. It provides a refined, responsive guest booking experience alongside a protected administrator dashboard for managing reservations, assigning tables manually, and preventing double-booking conflicts.
-
-The project is built strictly around `Restaurant_Table_Reservation_System_Requirements.pdf` using Django's built-in architecture (Django ORM, Templates, Forms, Authentication, Messages, Admin, and SQLite) without unnecessary third-party dependencies or separate frontend frameworks, making it straightforward for any Django developer to read, run, test, and maintain.
+**VELORA** is a server-rendered **Python / Django** web application for fine-dining table reservations. Guests can request, look up, and cancel reservations without creating an account, while restaurant staff log in to a protected administrator dashboard to assign tables and approve or reject bookings with automatic double-booking prevention.
 
 ---
 
 ## Table of Contents
 
-1. [About the Project](#about-the-project)
-2. [Core Features](#core-features)
-3. [Technology Stack & Architecture](#technology-stack--architecture)
-4. [Project Folder Structure](#project-folder-structure)
-5. [Quick Daily Commands](#quick-daily-commands)
-6. [First-Time Setup Guide (Windows PowerShell)](#first-time-setup-guide-windows-powershell)
-7. [Environment Variables & Configuration](#environment-variables--configuration)
-8. [Key Application Routes](#key-application-routes)
-9. [Automated Testing](#automated-testing)
-10. [Common Troubleshooting](#common-troubleshooting)
-11. [Full Technical Documentation](#full-technical-documentation)
-12. [Scope & Limitations](#scope--limitations)
+1. [Quick Start & Setup Commands (Localhost)](#1-quick-start--setup-commands-localhost)
+2. [Local URLs & Application Routes (Login, Admin & Customer Paths)](#2-local-urls--application-routes-login-admin--customer-paths)
+3. [Project Architecture & Working Flow](#3-project-architecture--working-flow)
+4. [Project Folder Structure & File Purposes](#4-project-folder-structure--file-purposes)
+5. [Git & GitHub Workflow (Clone & Push Updates)](#5-git--github-workflow-clone--push-updates)
+6. [Core Features](#6-core-features)
+7. [Environment Variables & Configuration](#7-environment-variables--configuration)
+8. [Automated Testing](#8-automated-testing)
+9. [Common Troubleshooting](#9-common-troubleshooting)
+10. [Full Technical Documentation & Scope](#10-full-technical-documentation--scope)
 
 ---
 
-## About the Project
+## 1. Quick Start & Setup Commands (Localhost)
 
-Restaurant guests expect a fast, trustworthy online booking experience without mandatory account sign-up, while dining room hosts need a simple, protected workspace to review incoming requests, allocate table numbers, and prevent two confirmed parties from being seated at the same table at the same time.
+Follow these steps from start to finish to run the project locally on **http://127.0.0.1:8000/**.
 
-This application fulfills both sides cleanly:
-- **Guests** visit the VELORA website, browse service hours and dining details, submit a reservation request, immediately receive a unique human-readable booking reference (for example, `ALDR-20261215-7K4M`), look up their reservation status anytime using their reference and email, and cancel upcoming bookings according to clear cancellation rules.
-- **Administrators** sign in through a protected staff login page, monitor live reservation totals and status counts (`Pending`, `Confirmed`, `Rejected`, `Cancelled`), search by guest name or booking reference, filter by status, assign or clear table numbers manually, and approve, reject, or cancel requests with automatic table-time conflict checks.
+### Step 1 — Clone the Repository from GitHub
 
----
-
-## Core Features
-
-### Customer Experience
-- **Fine-Dining Homepage (`/`)**: Introduces VELORA with its tagline (*"Where Every Meal Becomes a Memory."*), hero photography, hours of service, address, host desk details, culinary overview, and a 3-step explanation of how bookings work.
-- **Online Table Reservation Form (`/reserve/`)**: Collects guest full name, email address, phone number, booking date, booking time, number of guests, and an optional special request. Every rule is enforced on the server (required fields, valid email format, phone validation, no past booking dates, and at least 1 guest).
-- **Unique Booking Reference & Confirmation Page (`/confirmation/<booking_reference>/`)**: Uses the Post/Redirect/Get (PRG) pattern to avoid duplicate submissions on refresh, displays a copyable unique booking reference (`ALDR-YYYYMMDD-XXXX`), shows current status and seating details, and explains what happens next.
-- **Returning Guest Lookup (`/manage-booking/`)**: Allows guests to locate their reservation later using their booking reference and email address (case-insensitive).
-- **Simple Online Cancellation (`/confirmation/<booking_reference>/cancel/`)**: Guests can cancel a reservation only when its status is `Pending` or `Confirmed` and its booking date is today or in the future. If cancelling from a new browser session, the guest must confirm the exact email address used when booking.
-
-### Administrator Experience
-- **Protected Staff Authentication (`/dashboard/login/` & `/dashboard/logout/`)**: Built on Django's authentication framework (`PBKDF2` password hashing). Unauthenticated visitors are redirected to login (`302`), while authenticated non-staff users receive `403 Forbidden`.
-- **Admin Dashboard Overview (`/dashboard/`)**: Displays total reservations and individual counts for `Pending`, `Confirmed`, `Rejected`, and `Cancelled` bookings (computed in a single SQL aggregate query), a quick search bar, and the 8 most recent bookings.
-- **Manage Reservations (`/dashboard/bookings/`)**: Full booking table supporting case-insensitive search by customer name or booking reference, status filter tabs, inline manual table assignment, and Approve / Reject / Cancel controls with two-step confirmation for destructive actions.
-- **Detailed Reservation View (`/dashboard/bookings/<pk>/`)**: Shows complete guest and booking details, displays a proactive conflict warning banner if the currently assigned table already belongs to another confirmed booking at the same date and time, and provides dedicated table assignment and status update controls.
-- **Automatic Table-Time Conflict Prevention**: Before confirming a booking with a table number—or moving an already-confirmed booking to a different table—the system checks whether another `Confirmed` booking occupies that exact `(booking_date, booking_time, table_number)`. Conflicts are blocked with a clear error message naming the conflicting reservation.
-- **Built-in Django Admin (`/admin/`)**: Configured with custom `CustomerAdmin` and `ReservationAdmin` list displays, search fields, filters, autocomplete customer lookup, and read-only system fields (`booking_reference`, `created_at`).
-
----
-
-## Technology Stack & Architecture
-
-| Layer | Technology | Purpose |
-| :--- | :--- | :--- |
-| **Language** | Python 3.11+ | Backend application logic |
-| **Web Framework** | Django 5.1 (`Django>=5.1,<5.2`) | URL routing, views, forms, ORM, authentication, sessions, messages, templates, admin |
-| **Database** | SQLite3 (`db.sqlite3`) | Relational storage via Django ORM (`Customer` and `Reservation` models) |
-| **Templates** | HTML5 + Django Templates | Server-rendered pages with template inheritance (`base.html`, `base_admin.html`) and auto-escaping |
-| **Styling** | Bootstrap 5.3.3 + Custom CSS3 | Responsive grid/utilities layered with VELORA's custom fine-dining design system (`static/css/style.css`) |
-| **Client Scripts** | Vanilla JavaScript (`static/js/main.js`) | Progressive enhancements: copy reference button, two-step confirmation guard, double-submit lock |
-
-### Application Architecture
-The codebase follows Django's **MVT (Model–View–Template)** pattern paired with a dedicated **Service Layer (`reservations/services.py`)**:
-- **`reservations/models.py`**: Defines `Customer` and `Reservation` models, database indexes, and model-level validation (`clean()` and `save()`).
-- **`reservations/forms.py`**: Validates and normalizes incoming form data (`ReservationRequestForm`, `BookingLookupForm`, `TableAssignmentForm`, `AdminLoginForm`).
-- **`reservations/services.py`**: Encapsulates reusable business rules (unique booking reference generation, atomic customer + reservation creation, cancellation rules, table conflict checks, status updates, search, and dashboard aggregates).
-- **`reservations/views.py`**: Handles HTTP requests, enforces `@_staff_required` and HTTP methods (`@require_GET`, `@require_POST`), connects forms and services, and renders templates or redirects.
-- **`templates/` & `static/`**: Server-rendered HTML templates, custom fine-dining styles, minimal progressive JavaScript, and curated restaurant photography.
-
----
-
-## Project Folder Structure
-
-```text
-.
-├── manage.py                             # Django CLI utility (runserver, migrate, check, test, createsuperuser)
-├── requirements.txt                      # Python dependency file (Django>=5.1,<5.2)
-├── .env.example                          # Safe environment variable template (contains no secrets)
-├── .gitignore                            # Ignores .venv, __pycache__, db.sqlite3, staticfiles, .env
-├── README.md                             # Project overview and developer setup guide (this file)
-├── DOCUMENTATION.md                      # Complete technical documentation, diagrams, and code walkthrough
-│
-├── restaurant_booking/                   # Main Django project configuration package
-│   ├── __init__.py
-│   ├── settings.py                       # Environment-driven settings, SQLite DB, templates, static, security
-│   ├── urls.py                           # Root URL routing (/admin/ and reservations app)
-│   ├── asgi.py                           # ASGI server entrypoint
-│   └── wsgi.py                           # WSGI server entrypoint
-│
-├── reservations/                         # Core Django application
-│   ├── __init__.py
-│   ├── apps.py                           # AppConfig metadata (ReservationsConfig)
-│   ├── models.py                         # Customer and Reservation database models
-│   ├── forms.py                          # Server-side customer and admin forms
-│   ├── services.py                       # Domain logic, conflict checks, search, dashboard aggregates
-│   ├── views.py                          # Customer and protected administrator views
-│   ├── urls.py                           # App URL routes (namespace: "reservations")
-│   ├── admin.py                          # Django built-in Admin registrations
-│   ├── tests.py                          # 24 automated unit and integration tests
-│   └── migrations/
-│       ├── __init__.py
-│       └── 0001_initial.py               # Initial database schema migration
-│
-├── templates/                            # Django HTML templates
-│   ├── base.html                         # Master HTML5 layout shell
-│   ├── home.html                         # VELORA homepage
-│   ├── partials/
-│   │   ├── _navbar.html                  # Sticky navigation bar with VELORA wordmark
-│   │   ├── _footer.html                  # Footer with VELORA wordmark, tagline, hours, and contact details
-│   │   └── _messages.html                # Dismissible Django flash alerts
-│   ├── reservations/
-│   │   ├── reservation.html              # Online booking form page
-│   │   ├── confirmation.html             # Booking confirmation & cancellation page
-│   │   └── lookup.html                   # Returning guest lookup page
-│   └── admin_dashboard/
-│       ├── base_admin.html               # Protected administrator sidebar layout
-│       ├── login.html                    # Staff login page
-│       ├── dashboard.html                # Admin summary overview & recent reservations
-│       ├── manage_bookings.html          # Searchable/filterable bookings table with actions
-│       └── reservation_detail.html       # Single booking details, conflict warning & controls
-│
-└── static/                               # Static assets served via {% static %}
-    ├── css/style.css                     # VELORA fine-dining design system & responsive breakpoints
-    ├── js/main.js                        # Copy reference, two-step confirmation guard, submit lock
-    └── images/
-        ├── hero-dining-room.jpg          # Homepage hero dining room photo
-        ├── culinary-craft.jpg            # Kitchen & plated dish photo
-        └── private-salon.jpg             # Dining room setting photo
+```bash
+git clone https://github.com/akhileshp-builds/VELORA.git
+cd VELORA
 ```
 
----
+### Step 2 — Create & Activate Virtual Environment (`venv`)
 
-## Quick Daily Commands
+Create the virtual environment once:
 
-Once the project is already set up on your machine, use these commands in **Windows PowerShell** from the project root directory to start working right away:
-
-```powershell
-# Activate virtual environment
-.\.venv\Scripts\Activate.ps1
-
-# Check Django configuration
-python manage.py check
-
-# Run all tests
-python manage.py test
-
-# Start the development server
-python manage.py runserver
+```bash
+python -m venv venv
 ```
 
----
+Activate it using the command for your terminal:
 
-## First-Time Setup Guide (Windows PowerShell)
+- **Git Bash (Windows):**
+  ```bash
+  source venv/Scripts/activate
+  ```
+- **Windows PowerShell:**
+  ```powershell
+  .\venv\Scripts\Activate.ps1
+  ```
+  *(If PowerShell blocks activation scripts, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, then re-run the command above.)*
+- **Windows Command Prompt (`cmd.exe`):**
+  ```cmd
+  venv\Scripts\activate.bat
+  ```
+- **Linux / macOS:**
+  ```bash
+  source venv/bin/activate
+  ```
 
-Follow these steps in order if you are setting up the project for the very first time on Windows.
+### Step 3 — Install Django & Dependencies
 
-### Starting Out — Open the Project Folder
-
-Navigate to your local project directory and open it in VS Code (adjust the path if you saved the project in a different folder):
-
-```powershell
-# Example project directory: D:\Projects\The-Alder-Room\
-cd D:\Projects\The-Alder-Room
-code .
-```
-
-### Step 1 – Check Python
-
-Confirm Python 3.11 or newer is installed and available on your system `PATH`:
-
-```powershell
-python --version
-```
-
-### Step 2 – Create Virtual Environment
-
-Create an isolated `.venv` environment inside the project folder so dependencies stay separate from your global Python installation:
-
-```powershell
-python -m venv .venv
-```
-
-### Step 3 – Activate Virtual Environment
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-Your PowerShell prompt will now begin with `(.venv)`.
-
-> **PowerShell Execution Policy Note**: If Windows displays *"running scripts is disabled on this system"*, run the following command once, then rerun Step 3:
-> ```powershell
-> Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-> ```
-
-### Step 4 – Install Dependencies
-
-Install Django and its core dependencies listed in `requirements.txt`:
-
-```powershell
+```bash
 pip install -r requirements.txt
 ```
 
-### Step 5 – Configure Environment Variables
+### Step 4 — Create `.env` from `.env.example` & Generate `DJANGO_SECRET_KEY`
 
-Create a `.env` file in the root directory using `.env.example` as your reference:
+Copy the environment template file:
 
-```powershell
-Copy-Item .env.example .env
-```
+- **Git Bash / Linux / macOS:**
+  ```bash
+  cp .env.example .env
+  ```
+- **Windows PowerShell:**
+  ```powershell
+  Copy-Item .env.example .env
+  ```
 
-Generate a new cryptographic secret key using Django's built-in utility:
+Generate a secure random `DJANGO_SECRET_KEY`:
 
-```powershell
+```bash
 python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
 ```
 
-Open `.env` and configure it for local testing:
+Open `.env` and paste the generated key into `DJANGO_SECRET_KEY` (keep `DJANGO_DEBUG="True"` for local development):
 
 ```env
-DJANGO_SECRET_KEY=your_generated_secret_key
-DJANGO_DEBUG=True
-DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
-DJANGO_CSRF_TRUSTED_ORIGINS=http://localhost:8000
-DJANGO_TIME_ZONE=Asia/Kolkata
+DJANGO_SECRET_KEY="paste-your-generated-key-here"
+DJANGO_DEBUG="True"
+DJANGO_ALLOWED_HOSTS="127.0.0.1,localhost"
+DJANGO_CSRF_TRUSTED_ORIGINS="http://127.0.0.1:8000,http://localhost:8000"
+DJANGO_TIME_ZONE="Asia/Kolkata"
 ```
 
-> **Security Reminder**: Replace `your_generated_secret_key` with the random key you generated above. **Never commit `.env` to GitHub** (`.env` is already listed in `.gitignore`).
+### Step 5 — Initialize the SQLite Database (`db.sqlite3`)
 
-### Step 6 – Initialize the Database
-
-Apply all migrations to create `db.sqlite3` along with Django's auth/session/admin tables and the `Customer` and `Reservation` tables:
-
-```powershell
+```bash
 python manage.py migrate
 ```
 
-Create your administrator (superuser) account:
+This creates `db.sqlite3` in the project root with all Django auth/session tables plus `Customer` and `Reservation` tables.
 
-```powershell
+### Step 6 — Create a Superuser (Staff & Admin Login)
+
+```bash
 python manage.py createsuperuser
 ```
 
-Enter your username, email address, and password when prompted. You will use these credentials to log in to `/dashboard/login/` and `/admin/`.
+> **Git Bash Tip:** If `createsuperuser` skips, freezes, or displays your password while typing in standalone Git Bash, run:
+> ```bash
+> winpty python manage.py createsuperuser
+> ```
+> Enter a **username**, email (optional), and password. *(Use your **username** — not your email — when signing in.)*
 
-### Step 7 – Run the Application
+### Step 7 — Start the Development Server
 
-Start the local Django development server:
-
-```powershell
+```bash
 python manage.py runserver
 ```
 
-Once running, open any of these URLs in your browser:
-- **Customer Homepage**: `http://127.0.0.1:8000/` (or `http://localhost:8000/`)
-- **Online Reservation Form**: `http://127.0.0.1:8000/reserve/`
-- **Guest Booking Lookup**: `http://127.0.0.1:8000/manage-booking/`
-- **Admin Dashboard Login**: `http://127.0.0.1:8000/dashboard/login/`
-- **Django Built-in Admin**: `http://127.0.0.1:8000/admin/`
+Open **`http://127.0.0.1:8000/`** in your browser.
 
-### Step 8 – Test Everything Locally
+---
 
-Run Django's system check, verify there are no unmigrated model changes, and run the complete automated test suite:
+### Daily Run & Essential Utility Commands
 
-```powershell
+Once initial setup is complete, use these commands whenever you return to the project:
+
+| Task | Git Bash | PowerShell |
+| :--- | :--- | :--- |
+| **Activate `venv`** | `source venv/Scripts/activate` | `.\venv\Scripts\Activate.ps1` |
+| **Run local server** | `python manage.py runserver` | `python manage.py runserver` |
+| **Verify Django config** | `python manage.py check` | `python manage.py check` |
+| **Create new migrations** *(after editing `models.py`)* | `python manage.py makemigrations` | `python manage.py makemigrations` |
+| **Apply migrations to `db.sqlite3`** | `python manage.py migrate` | `python manage.py migrate` |
+| **Reset a user's password** | `winpty python manage.py changepassword <username>` | `python manage.py changepassword <username>` |
+| **Open Django Python shell** | `python manage.py shell` | `python manage.py shell` |
+| **Run automated tests** | `python manage.py test reservations --verbosity=2` | `python manage.py test reservations --verbosity=2` |
+| **Exit virtual environment** | `deactivate` | `deactivate` |
+
+---
+
+## 2. Local URLs & Application Routes (Login, Admin & Customer Paths)
+
+After running `python manage.py runserver`, visit these routes on `http://127.0.0.1:8000`:
+
+### Staff & Administrator Paths
+| URL Path | Access | Purpose |
+| :--- | :--- | :--- |
+| `http://127.0.0.1:8000/dashboard/login/` | Public | **Staff Login** page (also linked as **Staff Login** in the top navbar) |
+| `http://127.0.0.1:8000/dashboard/` | Staff (`is_staff=True`) | **Admin Dashboard** — live booking totals, status counts, and recent requests |
+| `http://127.0.0.1:8000/dashboard/bookings/` | Staff (`is_staff=True`) | **Manage Bookings** — search, filter, assign tables, and Approve / Reject / Cancel |
+| `http://127.0.0.1:8000/dashboard/bookings/<id>/` | Staff (`is_staff=True`) | **Reservation Detail** — full guest info, conflict warning banner, table & status controls |
+| `http://127.0.0.1:8000/dashboard/bookings/<id>/status/` | Staff (`POST`) | Updates reservation status (`Confirmed`, `Rejected`, `Cancelled`) with conflict check |
+| `http://127.0.0.1:8000/dashboard/bookings/<id>/table/` | Staff (`POST`) | Assigns or clears a table number manually |
+| `http://127.0.0.1:8000/dashboard/logout/` | `POST` | Signs out of the staff dashboard |
+| `http://127.0.0.1:8000/admin/` | Staff (`is_staff=True`) | **Django Built-in Admin** — manage database records (`Customers`, `Reservations`, `Users`) |
+
+> **How Staff Authorization Works:**
+> - Your superuser account (created via `createsuperuser`) already has `is_staff=True` and `is_superuser=True`, so it works for both `/dashboard/login/` and `/admin/`.
+> - To add extra staff accounts (hosts/managers) without superuser privileges, sign in at `/admin/`, go to **Users → Add user**, create the account, check **Staff status** (`is_staff`), and save.
+
+### Customer-Facing Paths
+| URL Path | Access | Purpose |
+| :--- | :--- | :--- |
+| `http://127.0.0.1:8000/` | Public | **VELORA Homepage** — dining overview, hours, address, and how booking works |
+| `http://127.0.0.1:8000/reserve/` | Public | **Book a Table** — guest reservation request form |
+| `http://127.0.0.1:8000/manage-booking/` | Public | **Find Booking** — returning guest lookup by booking reference & email |
+| `http://127.0.0.1:8000/confirmation/<booking_reference>/` | Public | **Booking Confirmation** — status, seating details, and reference copy button |
+| `http://127.0.0.1:8000/confirmation/<booking_reference>/cancel/` | Public (`POST`) | **Cancel Booking** — guest self-cancellation for upcoming `Pending` / `Confirmed` bookings |
+
+---
+
+## 3. Project Architecture & Working Flow
+
+VELORA follows Django's **MVT (Model–View–Template)** architecture enhanced with a dedicated **Service Layer (`reservations/services.py`)** so business rules and conflict checks are separated from HTTP views.
+
+### High-Level Architecture Diagram
+
+```text
+  Browser (Guest / Staff)
+          │
+          ▼
+  restaurant_booking/urls.py       ──► /admin/ (Built-in Django Admin)
+          │
+          ▼
+  reservations/urls.py             ──► Maps URL paths to view functions
+          │
+          ▼
+  reservations/views.py            ──► Handles HTTP, @_staff_required auth, CSRF, redirects
+     │          │
+     │          ▼
+     │   reservations/forms.py     ──► Validates & normalizes user/staff inputs
+     │
+     ▼
+  reservations/services.py         ──► Business logic, reference generation, conflict checks
+          │
+          ▼
+  reservations/models.py           ──► Customer & Reservation ORM models ──► db.sqlite3
+          │
+          ▼
+  templates/ + static/             ──► Server-rendered HTML5 + Bootstrap + custom CSS/JS
+```
+
+### End-to-End Working Flow
+
+#### A. Customer Booking Flow
+1. **Browse:** Guest opens `/` (`views.home`) and clicks **Book a Table** (`/reserve/`).
+2. **Submit & Validate:** Guest fills out `ReservationRequestForm` (`forms.py`) — name, email, phone, date, time, guests, optional note. Server rejects past dates, invalid emails/phones, or `< 1` guests.
+3. **Save Atomically:** `services.create_reservation_record()` creates/updates the `Customer`, generates a unique reference (`ALDR-YYYYMMDD-XXXX`), and saves the `Reservation` with status `Pending` in `db.sqlite3`.
+4. **Confirmation (PRG Pattern):** View redirects to `/confirmation/<booking_reference>/` (`views.booking_confirmation`), preventing duplicate submissions on browser refresh.
+5. **Lookup & Cancel:** Returning guests search at `/manage-booking/` (`BookingLookupForm`) and can cancel upcoming `Pending` or `Confirmed` bookings via `services.cancel_reservation_by_customer()`.
+
+#### B. Staff Approval & Table Conflict Flow
+1. **Authenticate:** Staff visits `/dashboard/login/` (`AdminLoginForm`) using their **username** and password. `_staff_required` (`views.py`) blocks non-staff users with `403 Forbidden` and redirects unauthenticated users to login.
+2. **Monitor:** `/dashboard/` (`views.admin_dashboard`) uses `services.get_dashboard_summary()` to compute `Total`, `Pending`, `Confirmed`, `Rejected`, and `Cancelled` counts in a single aggregate query.
+3. **Search & Filter:** `/dashboard/bookings/` (`views.manage_bookings`) filters reservations by status or searches by guest name / booking reference.
+4. **Assign Table & Approve/Reject:** Staff assigns a table number and clicks **Approve** (`Confirmed`), **Reject** (`Rejected`), or **Cancel** (`Cancelled`).
+5. **Double-Booking Prevention:** Before setting a booking to `Confirmed` with a table number (or moving an already-confirmed booking to another table), `services.find_table_conflict()` checks if another `Confirmed` booking already uses that exact `(booking_date, booking_time, table_number)`. If a conflict exists, the action is blocked with an error message naming the conflicting reservation.
+
+---
+
+## 4. Project Folder Structure & File Purposes
+
+Each folder and file below shows its exact role on the right:
+
+```text
+VELORA/
+├── manage.py                             # Django CLI utility (runserver, migrate, createsuperuser, check, test)
+├── requirements.txt                      # Python dependencies (Django>=5.1,<5.2)
+├── .env.example                          # Safe environment variable template (copy to .env locally)
+├── .env                                  # Local secrets & debug flags (git-ignored; created manually)
+├── .gitignore                            # Prevents committing venv/, .env, db.sqlite3, __pycache__/
+├── db.sqlite3                            # Local SQLite database file (git-ignored; created by migrate)
+├── README.md                             # Project setup guide, architecture, routes, and Git workflow
+├── DOCUMENTATION.md                      # Deep technical reference, ER/sequence diagrams, and code walkthrough
+│
+├── restaurant_booking/                   # Django project configuration package
+│   ├── __init__.py                       # Marks directory as a Python package
+│   ├── settings.py                       # Loads .env, configures SQLite DB, templates, static files, security
+│   ├── urls.py                           # Root URL router (connects /admin/ and reservations app URLs)
+│   ├── asgi.py                           # ASGI entrypoint for async production servers
+│   └── wsgi.py                           # WSGI entrypoint for standard production servers
+│
+├── reservations/                         # Core Django application (booking & admin logic)
+│   ├── __init__.py                       # Marks directory as a Python package
+│   ├── apps.py                           # App configuration metadata (ReservationsConfig)
+│   ├── models.py                         # Database tables: Customer & Reservation models + validation
+│   ├── forms.py                          # Server-side forms (Reservation, Lookup, TableAssignment, AdminLogin)
+│   ├── services.py                       # Business rules: reference generator, conflict check, search, aggregates
+│   ├── views.py                          # Request handlers for guest pages and protected @_staff_required views
+│   ├── urls.py                           # App URL routes (namespace: "reservations")
+│   ├── admin.py                          # Customizations for Django's built-in /admin/ panel
+│   ├── tests.py                          # 24 automated unit and integration tests
+│   └── migrations/                       # Database schema version history
+│       ├── __init__.py                   # Marks migrations as a Python package
+│       └── 0001_initial.py               # Initial schema creating Customer & Reservation tables
+│
+├── templates/                            # Server-rendered Django HTML5 templates
+│   ├── base.html                         # Master customer layout shell (fonts, Bootstrap 5, CSS, JS)
+│   ├── home.html                         # Public VELORA homepage
+│   ├── partials/                         # Reusable template fragments
+│   │   ├── _navbar.html                  # Sticky top navigation bar (links to Home, Find Booking, Staff Login)
+│   │   ├── _footer.html                  # Site footer with address, hours, and host contact details
+│   │   └── _messages.html                # Dismissible Django flash alerts (success, info, error)
+│   ├── reservations/                     # Customer workflow templates
+│   │   ├── reservation.html              # Online booking request form (/reserve/)
+│   │   ├── confirmation.html             # Confirmation & self-cancellation page (/confirmation/<ref>/)
+│   │   └── lookup.html                   # Returning guest booking lookup (/manage-booking/)
+│   └── admin_dashboard/                  # Protected staff dashboard templates
+│       ├── base_admin.html               # Sidebar layout shell for authenticated staff pages
+│       ├── login.html                    # Staff login page (/dashboard/login/)
+│       ├── dashboard.html                # Summary totals & recent bookings (/dashboard/)
+│       ├── manage_bookings.html          # Searchable/filterable booking table & inline controls
+│       └── reservation_detail.html       # Single booking details, conflict warning & table controls
+│
+└── static/                               # Static assets served via Django's {% static %}
+    ├── css/style.css                     # Custom fine-dining design system, colors, typography & responsive rules
+    ├── js/main.js                        # Copy reference button, two-step reject/cancel confirm, submit lock
+    └── images/                           # Curated restaurant photography used on homepage
+        ├── hero-dining-room.jpg          # Hero section dining room background
+        ├── culinary-craft.jpg            # Culinary craft section photo
+        └── private-salon.jpg             # Private salon / dining room photo
+```
+
+*(Note: Root files `package.json`, `server.ts`, `tsconfig.json`, `vite.config.ts`, `index.html`, `metadata.json`, `src/`, and `public/` are only an AI Studio container preview wrapper and are **not** used when running Django locally.)*
+
+### Quick Summary of Folders
+| Folder | Role |
+| :--- | :--- |
+| **`restaurant_booking/`** | Project-wide configuration (settings, `.env` loading, SQLite DB connection, root URLs). |
+| **`reservations/`** | Main application containing database models, forms, business/conflict services, views, URLs, and tests. |
+| **`templates/`** | HTML pages rendered by Django views (split into public `reservations/`, `admin_dashboard/`, and shared `partials/`). |
+| **`static/`** | Frontend assets (custom CSS theme, progressive vanilla JS, and restaurant photos). |
+| **`venv/`** | Local isolated Python virtual environment (ignored by Git). |
+
+---
+
+## 5. Git & GitHub Workflow (Clone & Push Updates)
+
+### Clone from GitHub to Local Machine
+```bash
+git clone https://github.com/akhileshp-builds/VELORA.git
+cd VELORA
+```
+
+### Pull Latest Updates from GitHub
+Before starting new work, pull the latest commits from `main`:
+```bash
+git pull origin main
+```
+
+### Push Your Local Changes to GitHub
+After editing code or documentation:
+
+```bash
+# 1. Check which files were modified (verify .env and db.sqlite3 are NOT listed)
+git status
+
+# 2. Stage all tracked/new changes
+git add .
+
+# 3. Commit with a clear message
+git commit -m "Describe your changes here"
+
+# 4. Push to GitHub
+git push origin main
+```
+
+> **Safety Check:** `.gitignore` automatically ignores `.env`, `venv/`, `.venv/`, `db.sqlite3`, and `__pycache__/`, so your secret key, passwords, virtual environment, and local database stay private on your machine.
+
+---
+
+## 6. Core Features
+
+### Customer Experience
+- **Fine-Dining Homepage (`/`)**: Introduces VELORA with its tagline (*"Where Every Meal Becomes a Memory."*), hero photography, hours of service, address, host desk details, and booking guide.
+- **Online Table Reservation Form (`/reserve/`)**: Server-validated booking form enforcing required fields, valid email/phone formats, no past dates, and at least 1 guest.
+- **Unique Booking Reference (`/confirmation/<booking_reference>/`)**: Uses Post/Redirect/Get (PRG) to avoid duplicate submissions, generates a copyable reference (`ALDR-YYYYMMDD-XXXX`), and shows booking status.
+- **Returning Guest Lookup (`/manage-booking/`)**: Locates a reservation using booking reference and email (case-insensitive).
+- **Online Cancellation (`/confirmation/<booking_reference>/cancel/`)**: Guests can cancel `Pending` or `Confirmed` bookings for today or future dates (with email verification if opened in a new session).
+
+### Administrator Experience
+- **Protected Staff Login (`/dashboard/login/` & `/dashboard/logout/`)**: Built on Django's `PBKDF2` password hashing. Unauthenticated visitors redirect to login (`302`); authenticated non-staff users receive `403 Forbidden`.
+- **Dashboard Overview (`/dashboard/`)**: Live totals and status counts (`Pending`, `Confirmed`, `Rejected`, `Cancelled`) computed in one aggregate SQL query, plus recent bookings.
+- **Manage Bookings (`/dashboard/bookings/`)**: Search by guest name or booking reference, filter by status, assign table numbers inline, and Approve / Reject / Cancel with two-step confirmation.
+- **Conflict Prevention**: Blocks confirming a booking or changing a confirmed booking's table when `(booking_date, booking_time, table_number)` is already occupied by another `Confirmed` reservation.
+
+---
+
+## 7. Environment Variables & Configuration
+
+`restaurant_booking/settings.py` automatically loads `.env` (without overriding existing OS environment variables):
+
+| Variable | Format | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `DJANGO_SECRET_KEY` | Random high-entropy string | Required when `DJANGO_DEBUG=False` | Signs sessions, CSRF tokens, and cryptographic hashes. |
+| `DJANGO_DEBUG` | Boolean (`True`/`False`, `1`/`0`, `yes`/`no`) | `False` | Enables debug mode and local static serving (`True` locally, `False` in production). |
+| `DJANGO_ALLOWED_HOSTS` | Comma-separated hostnames | `127.0.0.1,localhost` | Hostnames Django is allowed to serve. |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | Comma-separated origins with scheme | *(empty)* | Trusted origins permitted for CSRF-protected `POST` forms. |
+| `DJANGO_TIME_ZONE` | IANA time zone name | `UTC` | Time zone used by Django (e.g., `Asia/Kolkata`, `UTC`, `America/Los_Angeles`). |
+
+---
+
+## 8. Automated Testing
+
+The test suite in `reservations/tests.py` contains **24 automated tests** across `CustomerReservationTests` (11), `AdminDashboardAndConflictTests` (10), and `SettingsEnvironmentConfigTests` (3):
+
+```bash
 python manage.py check
 python manage.py makemigrations --check --dry-run
 python manage.py test reservations --verbosity=2
 ```
 
-Expected results:
-- `System check identified no issues (0 silenced).`
-- `No changes detected`
-- `Ran 24 tests ... OK`
+*(Note: Built against Python 3.11–3.13 + Django 5.1; on Python 3.14, Django 5.1's `test.client` template context copy helper has an upstream incompatibility during `manage.py test`, though `runserver` and application features operate normally.)*
 
 ---
 
-## Environment Variables & Configuration
+## 9. Common Troubleshooting
 
-`restaurant_booking/settings.py` automatically loads a local `.env` file (without overriding variables already set in the OS environment) and enforces secure defaults so the application never ships hardcoded production secrets.
-
-| Variable | Format | Secure Default | Description |
-| :--- | :--- | :--- | :--- |
-| `DJANGO_SECRET_KEY` | Random high-entropy string | Required when `DJANGO_DEBUG=False` | Signs sessions, CSRF tokens, and cryptographic hashes. Missing key raises `ImproperlyConfigured` in production mode (`DJANGO_DEBUG=False`). |
-| `DJANGO_DEBUG` | Boolean (`True`/`False`, `1`/`0`, `yes`/`no`) | `False` | Enables detailed debug pages and local static serving (`True` locally, `False` in production). |
-| `DJANGO_ALLOWED_HOSTS` | Comma-separated hostnames | `127.0.0.1,localhost` | Hostnames/domains Django is permitted to serve. |
-| `DJANGO_CSRF_TRUSTED_ORIGINS` | Comma-separated origins with scheme (`http://` or `https://`) | *(empty)* | Trusted origins permitted to submit CSRF-protected POST forms. |
-| `DJANGO_TIME_ZONE` | IANA time zone name | `UTC` | Time zone used by Django (e.g. `Asia/Kolkata`, `UTC`, `America/Los_Angeles`). |
-
-**Production Deployment Guidance**:
-Set these variables directly in your hosting platform's environment/secrets manager (never commit a `.env` file) with `DJANGO_DEBUG=False`, a freshly generated `DJANGO_SECRET_KEY`, and your production domains in `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS`. When `DJANGO_DEBUG=False`, Django automatically enables `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, `SECURE_CONTENT_TYPE_NOSNIFF`, and `X_FRAME_OPTIONS = "DENY"`.
-
----
-
-## Key Application Routes
-
-| Route | Access | Purpose |
-| :--- | :--- | :--- |
-| `/` | Public | VELORA restaurant homepage |
-| `/reserve/` | Public | Table reservation request form |
-| `/manage-booking/` | Public | Look up an existing booking by reference and email |
-| `/confirmation/<booking_reference>/` | Public | Booking confirmation details and status |
-| `/confirmation/<booking_reference>/cancel/` | Public (`POST`) | Customer self-cancellation under simple rules |
-| `/dashboard/login/` | Public | Staff administrator login |
-| `/dashboard/logout/` | `POST` | Staff administrator sign out |
-| `/dashboard/` | Staff (`is_staff=True`) | Reservation totals, status counts, quick search, recent bookings |
-| `/dashboard/bookings/` | Staff (`is_staff=True`) | Searchable/filterable booking list with inline table & status controls |
-| `/dashboard/bookings/<pk>/` | Staff (`is_staff=True`) | Full reservation details, conflict warning banner, table & status forms |
-| `/dashboard/bookings/<pk>/status/` | Staff (`POST`) | Approve, reject, or cancel a reservation (with conflict checking) |
-| `/dashboard/bookings/<pk>/table/` | Staff (`POST`) | Manually assign or clear a table number (with conflict checking if confirmed) |
-| `/admin/` | Staff (`is_staff=True`) | Built-in Django database administration panel |
-
----
-
-## Automated Testing
-
-The test suite in `reservations/tests.py` contains **24 automated tests** across three `TestCase` classes using Django's isolated in-memory SQLite test database:
-- **`CustomerReservationTests` (11 tests)**: Homepage rendering (VELORA branding & tagline), booking form loading, valid booking submission and confirmation redirect, unique booking reference generation, missing required fields, invalid email rejection, past booking date rejection, guest count `< 1` rejection, session-verified cancellation, email-verified cancellation, and booking lookup.
-- **`AdminDashboardAndConflictTests` (10 tests)**: Anonymous redirect to login, `403 Forbidden` for authenticated non-staff users, anonymous POST protection, dashboard counts and list view, search by customer name and booking reference, Approve/Reject/Cancel transitions, conflict blocking when confirming an occupied table, conflict blocking when reassigning a confirmed booking onto an occupied table, safe model `clean()` handling when date/time are unset, and preserving `next` redirects across failed login attempts.
-- **`SettingsEnvironmentConfigTests` (3 tests)**: Strict boolean parsing for `DJANGO_DEBUG`, comma-separated parsing/deduplication for `DJANGO_ALLOWED_HOSTS` and `DJANGO_CSRF_TRUSTED_ORIGINS`, and production enforcement of `DJANGO_SECRET_KEY`.
-
----
-
-## Common Troubleshooting
-
-- **`ModuleNotFoundError: No module named 'django'`**: Make sure your virtual environment is activated (`.\.venv\Scripts\Activate.ps1`) and you ran `pip install -r requirements.txt`.
-- **`ImproperlyConfigured: DJANGO_SECRET_KEY environment variable is required when DJANGO_DEBUG is False`**: Create `.env` from `.env.example` with `DJANGO_DEBUG=True` for local development, or set a valid `DJANGO_SECRET_KEY` environment variable.
+- **`ModuleNotFoundError: No module named 'django'`**: Activate `venv` (`source venv/Scripts/activate` in Git Bash or `.\venv\Scripts\Activate.ps1` in PowerShell) and run `pip install -r requirements.txt`.
+- **`ImproperlyConfigured: DJANGO_SECRET_KEY environment variable is required when DJANGO_DEBUG is False`**: Ensure `.env` exists (copied from `.env.example`) with `DJANGO_DEBUG="True"` and a generated `DJANGO_SECRET_KEY`.
 - **`OperationalError: no such table: reservations_reservation`**: Run `python manage.py migrate` to initialize `db.sqlite3`.
-- **`403 Forbidden` when visiting `/dashboard/`**: Sign in with a staff/superuser account created via `python manage.py createsuperuser`.
-- **`CSRF verification failed`**: Confirm the URL origin you are opening (for example, `http://localhost:8000` or `http://127.0.0.1:8000`) is included in `DJANGO_CSRF_TRUSTED_ORIGINS` in `.env`.
+- **`Please enter a correct username and password` on `/dashboard/login/`**: Enter your **username** (exact case, e.g., `akhilesh`), **not** your email address. To reset a password, run `winpty python manage.py changepassword <username>`.
+- **`403 Forbidden` on `/dashboard/`**: Sign in with an account that has `is_staff=True` (created via `createsuperuser` or enabled in `/admin/`).
+- **`CSRF verification failed`**: Ensure the browser origin (`http://127.0.0.1:8000` or `http://localhost:8000`) is listed in `DJANGO_CSRF_TRUSTED_ORIGINS` in `.env`.
 
 ---
 
-## Full Technical Documentation
+## 10. Full Technical Documentation & Scope
 
-For a deep, line-by-line walkthrough of the architecture diagrams, ER schema, request sequence diagrams, every Python file/class/function, imported libraries, HTML templates, CSS design tokens, and testing reference, read **[DOCUMENTATION.md](DOCUMENTATION.md)**.
-
----
-
-## Scope & Limitations
-
-Per the project requirements specification, this application intentionally focuses on the core table reservation workflow:
-- No online payments or deposits
-- No OTP verification or automated email/SMS notifications
-- No real-time floor-plan availability map or automated table assignment (table numbers are assigned manually by staff)
-- Conflict checking verifies exact matching `(booking_date, booking_time, table_number)` against already `Confirmed` reservations
+- For complete ER schemas, sequence diagrams, and line-by-line file walkthroughs, see **[DOCUMENTATION.md](DOCUMENTATION.md)**.
+- **Scope & Limitations:** Focuses strictly on core table reservations—no online payments/deposits, no OTP/email/SMS notifications, and table numbers are assigned manually by staff with exact `(booking_date, booking_time, table_number)` conflict checking.
