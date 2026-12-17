@@ -1,0 +1,6 @@
+{
+  "name": "The Alder Room — Restaurant Table Reservation System",
+  "description": "A Django web application for fine-dining table reservations and administrator booking management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

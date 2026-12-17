@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Administrator Sign In — VELORA{% endblock %}
+
+{% block content %}
+  <section class="section-compact">
+    <div class="container">
+      <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-5">
+          {% include "partials/_messages.html" %}
+
+          <div class="surface-card surface-card-accent p-4 p-md-5">
+            <p class="section-label mb-1">Protected Area</p>
+            <h1 class="section-heading mb-2" style="font-size: 2.1rem;">
+              Administrator Sign In
+            </h1>
+            <p class="small text-muted-custom mb-4">
+              Sign in with a staff account to review incoming table reservations,
+              assign tables, and manage booking statuses.
+            </p>
+
+            <form method="post" novalidate>
+              {% csrf_token %}
+              {% if next %}
+                <input type="hidden" name="next" value="{{ next }}" />
+              {% endif %}
+
+              {% if form.non_field_errors %}
+                <div class="alder-alert alder-alert-error mb-3" role="alert">
+                  <div>
+                    {% for error in form.non_field_errors %}
+                      <div>{{ error }}</div>
+                    {% endfor %}
+                  </div>
+                </div>
+              {% endif %}
+
+              <div class="mb-3">
+                <label for="{{ form.username.id_for_label }}" class="form-label">
+                  {{ form.username.label }}
+                </label>
+                {{ form.username }}
+                {% for error in form.username.errors %}
+                  <div class="invalid-feedback d-block">{{ error }}</div>
+                {% endfor %}
+              </div>
+
+              <div class="mb-4">
+                <label for="{{ form.password.id_for_label }}" class="form-label">
+                  {{ form.password.label }}
+                </label>
+                {{ form.password }}
+                {% for error in form.password.errors %}
+                  <div class="invalid-feedback d-block">{{ error }}</div>
+                {% endfor %}
+              </div>
+
+              <div class="d-grid mb-3">
+                <button type="submit" class="btn-alder btn-alder-lg">
+                  Sign In to Dashboard
+                </button>
+              </div>
+            </form>
+
+            <div class="text-center pt-3 hairline-top">
+              <a href="{% url 'reservations:home' %}" class="small text-muted-custom">
+                Return to public restaurant site
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,189 @@
+{% extends "admin_dashboard/base_admin.html" %}
+
+{% block title %}{{ reservation.booking_reference }} — Manage Reservation — VELORA{% endblock %}
+{% block admin_heading %}Reservation Details{% endblock %}
+
+{% block admin_header_actions %}
+  <a href="{% url 'reservations:manage_bookings' %}" class="btn-alder-outline">
+    Back to Reservations
+  </a>
+{% endblock %}
+
+{% block admin_content %}
+  <div class="row g-4">
+    <!-- Complete Reservation Information -->
+    <div class="col-lg-7">
+      <div class="surface-card surface-card-accent p-4 p-md-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 hairline-bottom">
+          <div>
+            <div class="small text-muted-custom">Booking Reference</div>
+            <div class="font-mono-code fs-5 fw-semibold" style="color: var(--color-primary);">
+              {{ reservation.booking_reference }}
+            </div>
+          </div>
+          <span class="status-label status-{{ reservation.status|lower }}">
+            Status: {{ reservation.status }}
+          </span>
+        </div>
+
+        <div class="detail-row">
+          <span class="detail-key">Customer Name</span>
+          <span class="detail-value">{{ reservation.customer.customer_name }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-key">Email Address</span>
+          <span class="detail-value">{{ reservation.customer.email }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-key">Phone Number</span>
+          <span class="detail-value tabular-nums">{{ reservation.customer.phone }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-key">Booking Date</span>
+          <span class="detail-value tabular-nums">{{ reservation.booking_date|date:"l, F j, Y" }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-key">Booking Time</span>
+          <span class="detail-value tabular-nums">{{ reservation.booking_time|time:"g:i A" }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-key">Guests</span>
+          <span class="detail-value tabular-nums">{{ reservation.guests }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-key">Assigned Table</span>
+          <span class="detail-value tabular-nums">
+            {% if reservation.table_number %}
+              Table {{ reservation.table_number }}
+            {% else %}
+              Not yet assigned
+            {% endif %}
+          </span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-key">Submitted At</span>
+          <span class="detail-value tabular-nums">
+            {{ reservation.created_at|date:"M j, Y g:i A" }}
+          </span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-key">Special Request</span>
+          <span class="detail-value">
+            {% if reservation.special_request %}
+              {{ reservation.special_request }}
+            {% else %}
+              <span class="text-muted-custom">None provided</span>
+            {% endif %}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Table Assignment & Status Controls -->
+    <div class="col-lg-5">
+      {% if potential_conflict %}
+        <div class="alder-alert alder-alert-warning mb-4" role="alert">
+          <div>
+            <strong>Table Conflict Warning:</strong> Table {{ reservation.table_number }}
+            is already confirmed for
+            <a href="{% url 'reservations:reservation_detail' potential_conflict.pk %}">
+              {{ potential_conflict.booking_reference }}
+            </a>
+            ({{ potential_conflict.customer.customer_name }}) on
+            {{ reservation.booking_date|date:"M j, Y" }} at
+            {{ reservation.booking_time|time:"g:i A" }}. Assign a different table
+            before confirming.
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="surface-card p-4 mb-4">
+        <h2 class="font-serif fs-4 fw-semibold mb-1">Assign Table Number</h2>
+        <p class="small text-muted-custom mb-3">
+          Manually assign a table number or leave blank to clear. Confirmed
+          reservations are checked against conflicts for the same table, date,
+          and time.
+        </p>
+
+        <form
+          method="post"
+          action="{% url 'reservations:assign_booking_table' reservation.pk %}"
+        >
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+          <div class="mb-3">
+            <label for="{{ table_form.table_number.id_for_label }}" class="form-label">
+              {{ table_form.table_number.label }}
+            </label>
+            {{ table_form.table_number }}
+          </div>
+          <button type="submit" class="btn-alder w-100">
+            Save Table Assignment
+          </button>
+        </form>
+      </div>
+
+      <div class="surface-card p-4">
+        <h2 class="font-serif fs-4 fw-semibold mb-1">Update Reservation Status</h2>
+        <p class="small text-muted-custom mb-3">
+          Approving a booking with an assigned table automatically runs table-time
+          conflict checking first.
+        </p>
+
+        <div class="d-grid gap-2">
+          {% if reservation.status != 'Confirmed' %}
+            <form
+              method="post"
+              action="{% url 'reservations:update_booking_status' reservation.pk %}"
+            >
+              {% csrf_token %}
+              <input type="hidden" name="status" value="Confirmed" />
+              <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+              <button type="submit" class="btn-alder-approve w-100">
+                Approve &amp; Confirm Reservation
+              </button>
+            </form>
+          {% endif %}
+
+          {% if reservation.status != 'Rejected' %}
+            <form
+              method="post"
+              action="{% url 'reservations:update_booking_status' reservation.pk %}"
+              data-confirm-message="Click again to confirm rejection"
+            >
+              {% csrf_token %}
+              <input type="hidden" name="status" value="Rejected" />
+              <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+              <button
+                type="submit"
+                class="btn-alder-danger w-100"
+                data-inline-confirm
+              >
+                Reject Request
+              </button>
+            </form>
+          {% endif %}
+
+          {% if reservation.status != 'Cancelled' %}
+            <form
+              method="post"
+              action="{% url 'reservations:update_booking_status' reservation.pk %}"
+              data-confirm-message="Click again to confirm cancellation"
+            >
+              {% csrf_token %}
+              <input type="hidden" name="status" value="Cancelled" />
+              <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+              <button
+                type="submit"
+                class="btn-alder-subtle w-100"
+                data-inline-confirm
+              >
+                Cancel Reservation
+              </button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

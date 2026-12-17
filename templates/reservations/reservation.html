@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+
+{% block title %}Book a Table — VELORA{% endblock %}
+
+{% block content %}
+  <section class="section-compact">
+    <div class="container">
+      <div class="row justify-content-center mb-4">
+        <div class="col-xl-11">
+          <p class="section-label">Online Reservations</p>
+          <h1 class="section-heading mb-2">Reserve Your Table</h1>
+          <p class="text-muted-custom mb-0" style="max-width: 58ch;">
+            Complete your contact and seating preferences below. Once submitted,
+            you will immediately receive a unique booking reference while our
+            host desk confirms your table.
+          </p>
+        </div>
+      </div>
+
+      <div class="row justify-content-center g-4">
+        <!-- Reservation Form Card -->
+        <div class="col-lg-8 col-xl-7">
+          {% include "partials/_messages.html" %}
+
+          <div class="surface-card surface-card-accent p-4 p-md-5">
+            <form method="post" novalidate data-booking-form>
+              {% csrf_token %}
+
+              {% if form.non_field_errors %}
+                <div class="alder-alert alder-alert-error mb-4" role="alert">
+                  <div>
+                    {% for error in form.non_field_errors %}
+                      <div>{{ error }}</div>
+                    {% endfor %}
+                  </div>
+                </div>
+              {% endif %}
+
+              <!-- Group 1: Guest Information -->
+              <div class="mb-4 pb-4 hairline-bottom">
+                <h2 class="form-section-title">Guest Details</h2>
+                <p class="small text-muted-custom mb-3">
+                  Required so our host team can reach you regarding your seating.
+                </p>
+
+                <div class="mb-3">
+                  <label for="{{ form.customer_name.id_for_label }}" class="form-label">
+                    {{ form.customer_name.label }} <span class="required-mark">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    name="{{ form.customer_name.html_name }}"
+                    id="{{ form.customer_name.id_for_label }}"
+                    value="{{ form.customer_name.value|default_if_none:'' }}"
+                    class="form-control {% if form.customer_name.errors %}is-invalid{% endif %}"
+                    placeholder="e.g., Clara Bennett"
+                    autocomplete="name"
+                    required
+                  />
+                  {% for error in form.customer_name.errors %}
+                    <div class="invalid-feedback d-block">{{ error }}</div>
+                  {% endfor %}
+                </div>
+
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label for="{{ form.email.id_for_label }}" class="form-label">
+                      {{ form.email.label }} <span class="required-mark">*</span>
+                    </label>
+                    <input
+                      type="email"
+                      name="{{ form.email.html_name }}"
+                      id="{{ form.email.id_for_label }}"
+                      value="{{ form.email.value|default_if_none:'' }}"
+                      class="form-control {% if form.email.errors %}is-invalid{% endif %}"
+                      placeholder="clara.bennett@example.com"
+                      autocomplete="email"
+                      required
+                    />
+                    {% for error in form.email.errors %}
+                      <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                  </div>
+
+                  <div class="col-md-6">
+                    <label for="{{ form.phone.id_for_label }}" class="form-label">
+                      {{ form.phone.label }} <span class="required-mark">*</span>
+                    </label>
+                    <input
+                      type="tel"
+                      name="{{ form.phone.html_name }}"
+                      id="{{ form.phone.id_for_label }}"
+                      value="{{ form.phone.value|default_if_none:'' }}"
+                      class="form-control {% if form.phone.errors %}is-invalid{% endif %}"
+                      placeholder="+1 (503) 555-0192"
+                      autocomplete="tel"
+                      required
+                    />
+                    {% for error in form.phone.errors %}
+                      <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Group 2: Booking Details -->
+              <div class="mb-4">
+                <h2 class="form-section-title">Booking Details</h2>
+                <p class="small text-muted-custom mb-3">
+                  Select your preferred dining date, arrival time, and guest count.
+                </p>
+
+                <div class="row g-3 mb-3">
+                  <div class="col-md-4">
+                    <label for="{{ form.booking_date.id_for_label }}" class="form-label">
+                      {{ form.booking_date.label }} <span class="required-mark">*</span>
+                    </label>
+                    <input
+                      type="date"
+                      name="{{ form.booking_date.html_name }}"
+                      id="{{ form.booking_date.id_for_label }}"
+                      value="{{ form.booking_date.value|default_if_none:'' }}"
+                      min="{{ form.booking_date.field.widget.attrs.min }}"
+                      class="form-control tabular-nums {% if form.booking_date.errors %}is-invalid{% endif %}"
+                      required
+                    />
+                    {% for error in form.booking_date.errors %}
+                      <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                  </div>
+
+                  <div class="col-md-4">
+                    <label for="{{ form.booking_time.id_for_label }}" class="form-label">
+                      {{ form.booking_time.label }} <span class="required-mark">*</span>
+                    </label>
+                    <input
+                      type="time"
+                      name="{{ form.booking_time.html_name }}"
+                      id="{{ form.booking_time.id_for_label }}"
+                      value="{{ form.booking_time.value|default_if_none:'' }}"
+                      class="form-control tabular-nums {% if form.booking_time.errors %}is-invalid{% endif %}"
+                      required
+                    />
+                    {% for error in form.booking_time.errors %}
+                      <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                  </div>
+
+                  <div class="col-md-4">
+                    <label for="{{ form.guests.id_for_label }}" class="form-label">
+                      {{ form.guests.label }} <span class="required-mark">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      name="{{ form.guests.html_name }}"
+                      id="{{ form.guests.id_for_label }}"
+                      value="{{ form.guests.value|default:'2' }}"
+                      min="1"
+                      class="form-control tabular-nums {% if form.guests.errors %}is-invalid{% endif %}"
+                      required
+                    />
+                    {% for error in form.guests.errors %}
+                      <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                  </div>
+                </div>
+
+                <div>
+                  <label for="{{ form.special_request.id_for_label }}" class="form-label">
+                    {{ form.special_request.label }}
+                  </label>
+                  <textarea
+                    name="{{ form.special_request.html_name }}"
+                    id="{{ form.special_request.id_for_label }}"
+                    rows="3"
+                    class="form-control {% if form.special_request.errors %}is-invalid{% endif %}"
+                    placeholder="Allergies, dietary requests, anniversary notes, or seating preferences..."
+                  >{{ form.special_request.value|default_if_none:'' }}</textarea>
+                  {% for error in form.special_request.errors %}
+                    <div class="invalid-feedback d-block">{{ error }}</div>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 pt-3 hairline-top">
+                <span class="small text-muted-custom">
+                  Fields marked with <span class="required-mark">*</span> are required.
+                </span>
+                <button type="submit" class="btn-alder btn-alder-lg">
+                  Submit Reservation Request
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Helpful Dining & Policy Information -->
+        <div class="col-lg-4">
+          <div class="surface-panel p-4 mb-4">
+            <h2 class="font-serif fs-4 fw-semibold mb-3">Dining Notes</h2>
+            <div class="small text-muted-custom d-flex flex-column gap-3">
+              <div>
+                <div class="note-heading">Review &amp; Confirmation</div>
+                New reservations begin in <strong>Pending</strong> status until our
+                host desk reviews seating and assigns a table.
+              </div>
+              <div class="pt-2 hairline-top">
+                <div class="note-heading">Simple Cancellation</div>
+                Pending or confirmed reservations may be cancelled online at any
+                time before your booking date using your booking reference and
+                email address.
+              </div>
+              <div class="pt-2 hairline-top">
+                <div class="note-heading">Already Booked?</div>
+                <a href="{% url 'reservations:lookup_booking' %}">
+                  Look up your booking status
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="surface-card p-4">
+            <h3 class="font-serif fs-4 fw-semibold mb-2">Host Desk</h3>
+            <p class="small text-muted-custom mb-3">
+              42 Mercer Street, Historic Quarter &middot; Portland
+            </p>
+            <div class="detail-row">
+              <span class="detail-key">Phone</span>
+              <span class="detail-value tabular-nums">+1 (503) 555-0148</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-key">Service</span>
+              <span class="detail-value">Tue &ndash; Sun, 5:30 PM</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

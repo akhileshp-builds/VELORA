@@ -1,0 +1,1 @@
+"""Reservations Django application package."""

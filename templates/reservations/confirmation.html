@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}Booking {{ reservation.booking_reference }} — VELORA{% endblock %}
+
+{% block content %}
+  <section class="section-compact">
+    <div class="container">
+      <div class="row justify-content-center">
+        <div class="col-lg-8">
+          {% include "partials/_messages.html" %}
+
+          <div class="surface-card overflow-hidden">
+            <!-- Fine-Dining Confirmation Header Band -->
+            <div class="confirmation-banner">
+              <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-start gap-3">
+                <div>
+                  <p class="section-label mb-1">Reservation Record</p>
+                  <h1>
+                    {% if reservation.status == "Pending" %}
+                      Reservation Request Received
+                    {% elif reservation.status == "Confirmed" %}
+                      Your Table Is Confirmed
+                    {% elif reservation.status == "Cancelled" %}
+                      Reservation Cancelled
+                    {% else %}
+                      Reservation Update
+                    {% endif %}
+                  </h1>
+                  <p class="confirmation-meta mb-0">
+                    Submitted on {{ reservation.created_at|date:"F j, Y" }} at {{ reservation.created_at|time:"g:i A" }}
+                  </p>
+                </div>
+                <div>
+                  <span class="status-label status-{{ reservation.status|lower }}">
+                    Status: {{ reservation.status }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="confirmation-body">
+              <!-- Prominent Unique Booking Reference -->
+              <div class="reference-box d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
+                <div>
+                  <div class="small text-muted-custom mb-1">Unique Booking Reference</div>
+                  <div class="reference-code">{{ reservation.booking_reference }}</div>
+                </div>
+                <button
+                  type="button"
+                  class="btn-alder-outline"
+                  data-copy-reference="{{ reservation.booking_reference }}"
+                >
+                  Copy Reference
+                </button>
+              </div>
+
+              <!-- Booking Summary Rows -->
+              <div class="mb-4">
+                <div class="detail-row">
+                  <span class="detail-key">Guest Name</span>
+                  <span class="detail-value">{{ reservation.customer.customer_name }}</span>
+                </div>
+                <div class="detail-row">
+                  <span class="detail-key">Email Address</span>
+                  <span class="detail-value">{{ reservation.customer.email }}</span>
+                </div>
+                <div class="detail-row">
+                  <span class="detail-key">Phone Number</span>
+                  <span class="detail-value tabular-nums">{{ reservation.customer.phone }}</span>
+                </div>
+                <div class="detail-row">
+                  <span class="detail-key">Booking Date</span>
+                  <span class="detail-value tabular-nums">{{ reservation.booking_date|date:"l, F j, Y" }}</span>
+                </div>
+                <div class="detail-row">
+                  <span class="detail-key">Booking Time</span>
+                  <span class="detail-value tabular-nums">{{ reservation.booking_time|time:"g:i A" }}</span>
+                </div>
+                <div class="detail-row">
+                  <span class="detail-key">Number of Guests</span>
+                  <span class="detail-value tabular-nums">
+                    {{ reservation.guests }} guest{{ reservation.guests|pluralize }}
+                  </span>
+                </div>
+                <div class="detail-row">
+                  <span class="detail-key">Assigned Table</span>
+                  <span class="detail-value tabular-nums">
+                    {% if reservation.table_number %}
+                      Table {{ reservation.table_number }}
+                    {% else %}
+                      To be assigned by host desk
+                    {% endif %}
+                  </span>
+                </div>
+                {% if reservation.special_request %}
+                  <div class="detail-row">
+                    <span class="detail-key">Special Request</span>
+                    <span class="detail-value">{{ reservation.special_request }}</span>
+                  </div>
+                {% endif %}
+              </div>
+
+              <!-- Next Steps Guidance -->
+              <div class="surface-panel p-4 mb-4">
+                <h2 class="font-serif fs-5 fw-semibold mb-1">What Happens Next</h2>
+                {% if reservation.status == "Pending" %}
+                  <p class="small text-muted-custom mb-0">
+                    Keep your booking reference (<strong>{{ reservation.booking_reference }}</strong>).
+                    Our dining room team will review your request, assign an available
+                    table, and update your booking status. You may return anytime via
+                    <a href="{% url 'reservations:lookup_booking' %}">Find Booking</a>
+                    to check your status.
+                  </p>
+                {% elif reservation.status == "Confirmed" %}
+                  <p class="small text-muted-custom mb-0">
+                    We look forward to welcoming you on
+                    <strong>{{ reservation.booking_date|date:"F j, Y" }}</strong> at
+                    <strong>{{ reservation.booking_time|time:"g:i A" }}</strong>.
+                    Please mention your reference code upon arrival at the host desk.
+                  </p>
+                {% elif reservation.status == "Cancelled" %}
+                  <p class="small text-muted-custom mb-0">
+                    This reservation has been cancelled and no table is held. If your
+                    plans change, you are welcome to submit a new reservation request.
+                  </p>
+                {% else %}
+                  <p class="small text-muted-custom mb-0">
+                    We were unable to accommodate this booking request for the requested
+                    date and time. Please choose another seating time or contact our host
+                    desk at +1 (503) 555-0148.
+                  </p>
+                {% endif %}
+              </div>
+
+              <!-- Simple Cancellation Controls -->
+              {% if reservation.can_be_cancelled_by_customer %}
+                <div class="hairline-top pt-4 mb-4">
+                  <h2 class="font-serif fs-5 fw-semibold mb-1">Need to Cancel?</h2>
+                  <p class="small text-muted-custom mb-3">
+                    Pending and confirmed reservations can be cancelled online before
+                    your dining date.
+                  </p>
+                  <form
+                    method="post"
+                    action="{% url 'reservations:cancel_booking' reservation.booking_reference %}"
+                    data-confirm-message="Confirm Cancellation"
+                    class="row g-2 align-items-end"
+                  >
+                    {% csrf_token %}
+                    {% if not is_session_verified %}
+                      <div class="col-sm-7">
+                        <label for="verification_email" class="form-label">
+                          Confirm Booking Email
+                        </label>
+                        <input
+                          type="email"
+                          name="verification_email"
+                          id="verification_email"
+                          class="form-control"
+                          placeholder="Enter email used when booking"
+                          required
+                        />
+                      </div>
+                    {% endif %}
+                    <div class="col-sm-auto">
+                      <button
+                        type="submit"
+                        class="btn-alder-danger"
+                        data-inline-confirm
+                      >
+                        Cancel Reservation
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              {% endif %}
+
+              <!-- Footer Actions -->
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-3 hairline-top">
+                <a href="{% url 'reservations:home' %}" class="btn-alder-outline">
+                  Return Home
+                </a>
+                <a href="{% url 'reservations:reserve' %}" class="btn-alder">
+                  Make Another Reservation
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

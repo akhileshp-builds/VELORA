@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block layout %}
+  <div class="admin-shell">
+    <!-- Protected Admin Sidebar -->
+    <aside class="admin-sidebar" aria-label="Administrator navigation">
+      <a href="{% url 'reservations:admin_dashboard' %}" class="admin-sidebar-brand">
+        VELORA
+      </a>
+
+      <nav class="d-flex flex-row flex-lg-column flex-wrap gap-1 mb-lg-auto">
+        <div class="admin-nav-group-label">Operations</div>
+        <a
+          href="{% url 'reservations:admin_dashboard' %}"
+          class="admin-nav-link {% if active_nav == 'dashboard' %}active{% endif %}"
+        >
+          Overview
+        </a>
+        <a
+          href="{% url 'reservations:manage_bookings' %}"
+          class="admin-nav-link {% if active_nav == 'bookings' %}active{% endif %}"
+        >
+          Manage Reservations
+        </a>
+        <a
+          href="{% url 'reservations:manage_bookings' %}?status=Pending"
+          class="admin-nav-link"
+        >
+          Pending Queue
+        </a>
+
+        <div class="admin-nav-group-label mt-lg-2">System</div>
+        <a
+          href="{% url 'admin:index' %}"
+          class="admin-nav-link"
+        >
+          Django Admin
+        </a>
+        <a
+          href="{% url 'reservations:home' %}"
+          class="admin-nav-link"
+        >
+          Public Website
+        </a>
+      </nav>
+
+      <div class="admin-sidebar-footer">
+        <div class="small" style="color: rgba(247, 244, 238, 0.85);">
+          Signed in as <strong>{{ request.user.username }}</strong>
+        </div>
+        <form method="post" action="{% url 'reservations:admin_logout' %}">
+          {% csrf_token %}
+          <button
+            type="submit"
+            class="btn-alder-ghost-light btn-alder-sm"
+          >
+            Sign Out
+          </button>
+        </form>
+      </div>
+    </aside>
+
+    <!-- Main Dashboard Viewport -->
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div>
+          <h1 class="font-serif fs-3 fw-semibold mb-0">
+            {% block admin_heading %}Administrator Dashboard{% endblock %}
+          </h1>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          {% block admin_header_actions %}
+            <a href="{% url 'reservations:manage_bookings' %}" class="btn-alder">
+              All Reservations
+            </a>
+          {% endblock %}
+        </div>
+      </header>
+
+      <main class="admin-content">
+        {% include "partials/_messages.html" %}
+        {% block admin_content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+{% endblock %}

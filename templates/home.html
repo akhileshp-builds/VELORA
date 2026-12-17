@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}VELORA — Where Every Meal Becomes a Memory{% endblock %}
+
+{% block content %}
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <img
+      src="{% static 'images/hero-dining-room.jpg' %}"
+      alt="VELORA candlelit fine-dining room with forest green paneling and linen-draped tables"
+      class="hero-image"
+      referrerpolicy="no-referrer"
+    />
+    <div class="hero-scrim" aria-hidden="true"></div>
+    <div class="container">
+      <div class="hero-content">
+        {% include "partials/_messages.html" %}
+        <div class="hero-rule" aria-hidden="true"></div>
+        <p class="hero-kicker">VELORA &middot; 42 Mercer Street &middot; Fine Dining</p>
+        <h1 class="hero-title">Where Every Meal Becomes a Memory.</h1>
+        <p class="hero-subtitle">
+          Rooted in seasonal harvests and classical technique, VELORA welcomes
+          guests for intimate, candlelit dinner service Tuesday through Sunday.
+        </p>
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          <a href="{% url 'reservations:reserve' %}" class="btn-alder-gold">
+            Book a Table
+          </a>
+          <a
+            href="{% url 'reservations:lookup_booking' %}"
+            class="btn-alder-ghost-light"
+          >
+            Find Existing Booking
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Essential Restaurant Details Strip -->
+  <section class="info-strip" aria-label="Restaurant information">
+    <div class="container">
+      <div class="row g-0">
+        <div class="col-md-4 info-strip-item">
+          <p class="section-label mb-1">Hours of Service</p>
+          <p class="fw-semibold mb-1">Tuesday &ndash; Sunday Evenings</p>
+          <p class="small text-muted-custom mb-0">
+            5:30 PM &ndash; 10:00 PM (until 11:00 PM Fri &amp; Sat)
+          </p>
+        </div>
+        <div class="col-md-4 info-strip-item">
+          <p class="section-label mb-1">Location</p>
+          <p class="fw-semibold mb-1">42 Mercer Street, Historic Quarter</p>
+          <p class="small text-muted-custom mb-0">
+            Valet parking available from 5:00 PM
+          </p>
+        </div>
+        <div class="col-md-4 info-strip-item">
+          <p class="section-label mb-1">Host Desk</p>
+          <p class="fw-semibold mb-1 tabular-nums">+1 (503) 555-0148</p>
+          <p class="small text-muted-custom mb-0">
+            Online booking confirmed directly by our dining team
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Culinary Philosophy Section -->
+  <section class="section-spaced" id="about">
+    <div class="container">
+      <div class="row align-items-center g-5">
+        <div class="col-lg-6">
+          <p class="section-label">The Kitchen</p>
+          <h2 class="section-heading">Seasonal Plates Shaped by Local Farms</h2>
+          <p class="text-muted-custom mb-3">
+            Our menu follows the week&rsquo;s harvest &mdash; wood-roasted root
+            vegetables, line-caught coastal fish, and dry-aged heritage meats
+            served without rush.
+          </p>
+          <p class="text-muted-custom mb-0">
+            Every reservation request is reviewed personally by our host team,
+            who assign your table and note any dietary preferences or
+            celebrations shared at booking.
+          </p>
+
+          <div class="editorial-metric-row">
+            <div>
+              <div class="editorial-metric-value">32 Seats</div>
+              <div class="editorial-metric-label">Intimate main room</div>
+            </div>
+            <div>
+              <div class="editorial-metric-value">14 Farms</div>
+              <div class="editorial-metric-label">Regional harvest partners</div>
+            </div>
+            <div>
+              <div class="editorial-metric-value">Direct Review</div>
+              <div class="editorial-metric-label">Personal table assignment</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="editorial-frame">
+            <img
+              src="{% static 'images/culinary-craft.jpg' %}"
+              alt="Seasonal plated course on handmade stoneware with roasted root vegetables and herb oil"
+              referrerpolicy="no-referrer"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dining Room & Booking Process Section -->
+  <section class="section-spaced section-divider surface-section-white">
+    <div class="container">
+      <div class="row align-items-center g-5">
+        <div class="col-lg-6 order-lg-2">
+          <p class="section-label">How Reservations Work</p>
+          <h2 class="section-heading">Simple Booking, Thoughtful Hospitality</h2>
+          <p class="text-muted-custom mb-4">
+            Request your preferred date, seating time, and party size online in
+            under a minute. No prepayment or account creation is required.
+          </p>
+
+          <div class="d-flex flex-column gap-3 mb-4">
+            <div class="step-item">
+              <span class="step-number">01</span>
+              <div>
+                <h3 class="fs-5 fw-semibold mb-1">Submit Your Request</h3>
+                <p class="small text-muted-custom mb-0">
+                  Choose your date, time, and guest count, and share any dietary
+                  notes or special requests.
+                </p>
+              </div>
+            </div>
+            <div class="step-item">
+              <span class="step-number">02</span>
+              <div>
+                <h3 class="fs-5 fw-semibold mb-1">Receive Your Reference Code</h3>
+                <p class="small text-muted-custom mb-0">
+                  Each request receives a unique booking reference so you can
+                  check status or cancel anytime before your dining date.
+                </p>
+              </div>
+            </div>
+            <div class="step-item">
+              <span class="step-number">03</span>
+              <div>
+                <h3 class="fs-5 fw-semibold mb-1">Confirmation &amp; Table Assignment</h3>
+                <p class="small text-muted-custom mb-0">
+                  Our host desk reviews requests, assigns an available table, and
+                  updates your reservation status to Confirmed.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <a href="{% url 'reservations:reserve' %}" class="btn-alder btn-alder-lg">
+            Reserve Your Table
+          </a>
+        </div>
+
+        <div class="col-lg-6 order-lg-1">
+          <div class="editorial-frame">
+            <img
+              src="{% static 'images/private-salon.jpg' %}"
+              alt="Sunlit dining table set with folded ivory linens, stoneware, and crystal glassware"
+              referrerpolicy="no-referrer"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

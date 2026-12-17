@@ -1,0 +1,243 @@
+{% extends "admin_dashboard/base_admin.html" %}
+
+{% block title %}Manage Reservations — VELORA{% endblock %}
+{% block admin_heading %}Manage Reservations{% endblock %}
+
+{% block admin_header_actions %}
+  <a href="{% url 'reservations:admin_dashboard' %}" class="btn-alder-outline">
+    Back to Overview
+  </a>
+{% endblock %}
+
+{% block admin_content %}
+  <!-- Search & Status Filter Controls -->
+  <div class="surface-card p-3 p-md-4 mb-4">
+    <div class="row g-3 align-items-center justify-content-between">
+      <div class="col-lg-6">
+        <form method="get" action="{% url 'reservations:manage_bookings' %}" class="d-flex flex-wrap flex-sm-nowrap gap-2">
+          {% if status_filter %}
+            <input type="hidden" name="status" value="{{ status_filter }}" />
+          {% endif %}
+          <label for="bookingSearch" class="visually-hidden">
+            Search by customer name or booking reference
+          </label>
+          <input
+            type="search"
+            name="q"
+            id="bookingSearch"
+            value="{{ search_query }}"
+            class="form-control"
+            placeholder="Search by customer name or booking reference..."
+          />
+          <button type="submit" class="btn-alder">Search</button>
+          {% if search_query or status_filter %}
+            <a href="{% url 'reservations:manage_bookings' %}" class="btn-alder-outline">
+              Reset
+            </a>
+          {% endif %}
+        </form>
+      </div>
+
+      <div class="col-lg-auto">
+        <div class="filter-tabs" role="navigation" aria-label="Filter reservations by status">
+          <a
+            href="{% url 'reservations:manage_bookings' %}{% if search_query %}?q={{ search_query|urlencode }}{% endif %}"
+            class="filter-tab {% if not status_filter %}active{% endif %}"
+          >
+            All ({{ summary.total }})
+          </a>
+          <a
+            href="{% url 'reservations:manage_bookings' %}?status=Pending{% if search_query %}&q={{ search_query|urlencode }}{% endif %}"
+            class="filter-tab {% if status_filter == 'Pending' %}active{% endif %}"
+          >
+            Pending ({{ summary.pending }})
+          </a>
+          <a
+            href="{% url 'reservations:manage_bookings' %}?status=Confirmed{% if search_query %}&q={{ search_query|urlencode }}{% endif %}"
+            class="filter-tab {% if status_filter == 'Confirmed' %}active{% endif %}"
+          >
+            Confirmed ({{ summary.confirmed }})
+          </a>
+          <a
+            href="{% url 'reservations:manage_bookings' %}?status=Rejected{% if search_query %}&q={{ search_query|urlencode }}{% endif %}"
+            class="filter-tab {% if status_filter == 'Rejected' %}active{% endif %}"
+          >
+            Rejected ({{ summary.rejected }})
+          </a>
+          <a
+            href="{% url 'reservations:manage_bookings' %}?status=Cancelled{% if search_query %}&q={{ search_query|urlencode }}{% endif %}"
+            class="filter-tab {% if status_filter == 'Cancelled' %}active{% endif %}"
+          >
+            Cancelled ({{ summary.cancelled }})
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reservations Management Table -->
+  <div class="surface-card overflow-hidden">
+    {% if reservations %}
+      <div class="table-responsive">
+        <table class="table bookings-table align-middle">
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Customer</th>
+              <th>Date &amp; Time</th>
+              <th class="text-end">Guests</th>
+              <th>Table Assignment</th>
+              <th>Status</th>
+              <th class="text-end">Manage</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for booking in reservations %}
+              <tr>
+                <td class="font-mono-code fw-medium">
+                  <a href="{% url 'reservations:reservation_detail' booking.pk %}">
+                    {{ booking.booking_reference }}
+                  </a>
+                </td>
+
+                <td>
+                  <div class="fw-medium">{{ booking.customer.customer_name }}</div>
+                  <div class="small text-muted-custom">
+                    {{ booking.customer.email }} &middot; {{ booking.customer.phone }}
+                  </div>
+                </td>
+
+                <td class="tabular-nums">
+                  <div>{{ booking.booking_date|date:"M j, Y" }}</div>
+                  <div class="small text-muted-custom">{{ booking.booking_time|time:"g:i A" }}</div>
+                </td>
+
+                <td class="text-end tabular-nums">{{ booking.guests }}</td>
+
+                <td>
+                  <form
+                    method="post"
+                    action="{% url 'reservations:assign_booking_table' booking.pk %}"
+                    class="d-flex align-items-center gap-2"
+                  >
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                    <label for="table_{{ booking.pk }}" class="visually-hidden">
+                      Table number for {{ booking.booking_reference }}
+                    </label>
+                    <input
+                      type="number"
+                      name="table_number"
+                      id="table_{{ booking.pk }}"
+                      min="1"
+                      value="{{ booking.table_number|default_if_none:'' }}"
+                      placeholder="No."
+                      class="form-control table-input-compact tabular-nums"
+                    />
+                    <button
+                      type="submit"
+                      class="btn-alder-subtle btn-alder-sm"
+                    >
+                      Save
+                    </button>
+                  </form>
+                </td>
+
+                <td>
+                  <span class="status-label status-{{ booking.status|lower }}">
+                    {{ booking.status }}
+                  </span>
+                </td>
+
+                <td class="text-end">
+                  <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                    <a
+                      href="{% url 'reservations:reservation_detail' booking.pk %}"
+                      class="btn-alder-subtle btn-alder-sm"
+                    >
+                      View
+                    </a>
+
+                    {% if booking.status != 'Confirmed' %}
+                      <form
+                        method="post"
+                        action="{% url 'reservations:update_booking_status' booking.pk %}"
+                        class="d-inline"
+                      >
+                        {% csrf_token %}
+                        <input type="hidden" name="status" value="Confirmed" />
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                        <button
+                          type="submit"
+                          class="btn-alder-approve btn-alder-sm"
+                        >
+                          Approve
+                        </button>
+                      </form>
+                    {% endif %}
+
+                    {% if booking.status != 'Rejected' %}
+                      <form
+                        method="post"
+                        action="{% url 'reservations:update_booking_status' booking.pk %}"
+                        class="d-inline"
+                        data-confirm-message="Confirm Reject"
+                      >
+                        {% csrf_token %}
+                        <input type="hidden" name="status" value="Rejected" />
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                        <button
+                          type="submit"
+                          class="btn-alder-danger btn-alder-sm"
+                          data-inline-confirm
+                        >
+                          Reject
+                        </button>
+                      </form>
+                    {% endif %}
+
+                    {% if booking.status != 'Cancelled' %}
+                      <form
+                        method="post"
+                        action="{% url 'reservations:update_booking_status' booking.pk %}"
+                        class="d-inline"
+                        data-confirm-message="Confirm Cancel"
+                      >
+                        {% csrf_token %}
+                        <input type="hidden" name="status" value="Cancelled" />
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                        <button
+                          type="submit"
+                          class="btn-alder-subtle btn-alder-sm"
+                          data-inline-confirm
+                        >
+                          Cancel
+                        </button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="p-5 text-center">
+        <p class="font-serif fs-4 mb-1">No matching reservations found</p>
+        <p class="small text-muted-custom mb-3">
+          {% if search_query or status_filter %}
+            Try clearing your search term or switching to another status filter.
+          {% else %}
+            No reservations have been recorded yet.
+          {% endif %}
+        </p>
+        {% if search_query or status_filter %}
+          <a href="{% url 'reservations:manage_bookings' %}" class="btn-alder-outline">
+            Show All Reservations
+          </a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

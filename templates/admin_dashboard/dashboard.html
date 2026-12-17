@@ -1,0 +1,163 @@
+{% extends "admin_dashboard/base_admin.html" %}
+
+{% block title %}Admin Dashboard — VELORA{% endblock %}
+{% block admin_heading %}Reservation Overview{% endblock %}
+
+{% block admin_content %}
+  <!-- Summary Statistic Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-xl">
+      <a href="{% url 'reservations:manage_bookings' %}" class="stat-card-link">
+        <div class="stat-card">
+          <div class="stat-label">Total Reservations</div>
+          <div class="stat-value">{{ summary.total }}</div>
+        </div>
+      </a>
+    </div>
+    <div class="col-6 col-xl">
+      <a href="{% url 'reservations:manage_bookings' %}?status=Pending" class="stat-card-link">
+        <div class="stat-card">
+          <div class="stat-label">Pending</div>
+          <div class="stat-value stat-value-pending">{{ summary.pending }}</div>
+        </div>
+      </a>
+    </div>
+    <div class="col-6 col-xl">
+      <a href="{% url 'reservations:manage_bookings' %}?status=Confirmed" class="stat-card-link">
+        <div class="stat-card">
+          <div class="stat-label">Confirmed</div>
+          <div class="stat-value stat-value-confirmed">{{ summary.confirmed }}</div>
+        </div>
+      </a>
+    </div>
+    <div class="col-6 col-xl">
+      <a href="{% url 'reservations:manage_bookings' %}?status=Rejected" class="stat-card-link">
+        <div class="stat-card">
+          <div class="stat-label">Rejected</div>
+          <div class="stat-value stat-value-rejected">{{ summary.rejected }}</div>
+        </div>
+      </a>
+    </div>
+    <div class="col-12 col-xl">
+      <a href="{% url 'reservations:manage_bookings' %}?status=Cancelled" class="stat-card-link">
+        <div class="stat-card">
+          <div class="stat-label">Cancelled</div>
+          <div class="stat-value stat-value-cancelled">{{ summary.cancelled }}</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- Quick Search Panel -->
+  <div class="surface-card p-3 p-md-4 mb-4">
+    <form
+      method="get"
+      action="{% url 'reservations:manage_bookings' %}"
+      class="row g-2 align-items-center"
+    >
+      <div class="col-md-8">
+        <label for="dashboardSearch" class="visually-hidden">
+          Search by customer name or booking reference
+        </label>
+        <input
+          type="search"
+          name="q"
+          id="dashboardSearch"
+          class="form-control"
+          placeholder="Search reservations by customer name or booking reference..."
+        />
+      </div>
+      <div class="col-md-4 d-flex gap-2">
+        <button type="submit" class="btn-alder flex-grow-1">
+          Search Bookings
+        </button>
+        <a href="{% url 'reservations:manage_bookings' %}" class="btn-alder-outline">
+          Manage All
+        </a>
+      </div>
+    </form>
+  </div>
+
+  <!-- Recent Reservations Table -->
+  <div class="surface-card overflow-hidden">
+    <div class="p-3 p-md-4 d-flex flex-wrap justify-content-between align-items-center gap-2 hairline-bottom">
+      <div>
+        <h2 class="font-serif fs-4 fw-semibold mb-0">Recent Reservations</h2>
+        <p class="small text-muted-custom mb-0">
+          Latest incoming requests sorted by submission time.
+        </p>
+      </div>
+      <a href="{% url 'reservations:manage_bookings' %}" class="small fw-semibold">
+        View complete list &rarr;
+      </a>
+    </div>
+
+    {% if recent_reservations %}
+      <div class="table-responsive">
+        <table class="table bookings-table align-middle">
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Guest</th>
+              <th>Date &amp; Time</th>
+              <th class="text-end">Guests</th>
+              <th class="text-end">Table</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for booking in recent_reservations %}
+              <tr>
+                <td class="font-mono-code fw-medium">
+                  <a href="{% url 'reservations:reservation_detail' booking.pk %}">
+                    {{ booking.booking_reference }}
+                  </a>
+                </td>
+                <td>
+                  <div class="fw-medium">{{ booking.customer.customer_name }}</div>
+                  <div class="small text-muted-custom">{{ booking.customer.email }}</div>
+                </td>
+                <td class="tabular-nums">
+                  <div>{{ booking.booking_date|date:"M j, Y" }}</div>
+                  <div class="small text-muted-custom">{{ booking.booking_time|time:"g:i A" }}</div>
+                </td>
+                <td class="text-end tabular-nums">{{ booking.guests }}</td>
+                <td class="text-end tabular-nums">
+                  {% if booking.table_number %}
+                    Table {{ booking.table_number }}
+                  {% else %}
+                    <span class="text-muted-custom">&mdash;</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="status-label status-{{ booking.status|lower }}">
+                    {{ booking.status }}
+                  </span>
+                </td>
+                <td class="text-end">
+                  <a
+                    href="{% url 'reservations:reservation_detail' booking.pk %}"
+                    class="btn-alder-subtle btn-alder-sm"
+                  >
+                    Review
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="p-5 text-center">
+        <p class="font-serif fs-4 mb-1">No reservations yet</p>
+        <p class="small text-muted-custom mb-3">
+          Reservations submitted through the public booking form will appear here.
+        </p>
+        <a href="{% url 'reservations:reserve' %}" class="btn-alder-outline">
+          Open Customer Booking Form
+        </a>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

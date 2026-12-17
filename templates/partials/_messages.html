@@ -1,0 +1,47 @@
+{% if messages %}
+  <div class="d-flex flex-column gap-2 mb-4" role="status" aria-live="polite">
+    {% for message in messages %}
+      {% if message.tags == 'error' %}
+        <div class="alder-alert alder-alert-error alert fade show mb-0" role="alert">
+          <span>{{ message }}</span>
+          <button
+            type="button"
+            class="alder-alert-close"
+            data-bs-dismiss="alert"
+            aria-label="Close message"
+          >&times;</button>
+        </div>
+      {% elif message.tags == 'success' %}
+        <div class="alder-alert alder-alert-success alert fade show mb-0" role="alert">
+          <span>{{ message }}</span>
+          <button
+            type="button"
+            class="alder-alert-close"
+            data-bs-dismiss="alert"
+            aria-label="Close message"
+          >&times;</button>
+        </div>
+      {% elif message.tags == 'warning' %}
+        <div class="alder-alert alder-alert-warning alert fade show mb-0" role="alert">
+          <span>{{ message }}</span>
+          <button
+            type="button"
+            class="alder-alert-close"
+            data-bs-dismiss="alert"
+            aria-label="Close message"
+          >&times;</button>
+        </div>
+      {% else %}
+        <div class="alder-alert alder-alert-info alert fade show mb-0" role="alert">
+          <span>{{ message }}</span>
+          <button
+            type="button"
+            class="alder-alert-close"
+            data-bs-dismiss="alert"
+            aria-label="Close message"
+          >&times;</button>
+        </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+{% endif %}

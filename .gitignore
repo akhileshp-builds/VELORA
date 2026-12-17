@@ -1,0 +1,21 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Django & SQLite
+db.sqlite3
+db.sqlite3-journal
+staticfiles/
+*.log
+.env
+
+# Node / Editor artifacts
+node_modules/
+dist/
+.DS_Store
+.vscode/
+.idea/
