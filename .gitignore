@@ -13,9 +13,10 @@ staticfiles/
 *.log
 .env
 
-# Node / Editor artifacts
+# Node / AI Studio / Editor artifacts
 node_modules/
 dist/
+.aistudio/
 .DS_Store
 .vscode/
 .idea/

@@ -1229,3 +1229,27 @@ textarea.form-control {
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================================
+   Utility Helpers (Extracted from Inline Template Styles)
+   ========================================================================== */
+
+.login-heading {
+  font-size: 2.1rem;
+}
+
+.admin-signed-in-text {
+  color: rgba(247, 244, 238, 0.85);
+}
+
+.text-primary-brand {
+  color: var(--color-primary);
+}
+
+.lead-measure {
+  max-width: 58ch;
+}
+
+.footer-desc {
+  max-width: 40ch;
+}

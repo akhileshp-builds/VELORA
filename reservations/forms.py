@@ -132,7 +132,7 @@ class BookingLookupForm(forms.Form):
         widget=forms.TextInput(
             attrs={
                 "class": "form-control",
-                "placeholder": "e.g., ALDR-20261215-7K4M",
+                "placeholder": "e.g., VEL-20261215-7K4M",
                 "autocomplete": "off",
             }
         ),

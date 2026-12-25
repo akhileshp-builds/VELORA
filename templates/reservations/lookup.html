@@ -31,7 +31,7 @@
                   id="{{ form.booking_reference.id_for_label }}"
                   value="{{ form.booking_reference.value|default_if_none:'' }}"
                   class="form-control font-mono-code {% if form.booking_reference.errors %}is-invalid{% endif %}"
-                  placeholder="e.g., ALDR-20261215-7K4M"
+                  placeholder="e.g., VEL-20261215-7K4M"
                   required
                 />
                 {% for error in form.booking_reference.errors %}

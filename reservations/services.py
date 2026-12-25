@@ -17,7 +17,7 @@ from .models import Customer, Reservation
 
 # Unambiguous characters avoid confusion between 0/O and 1/I in booking codes.
 REFERENCE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-REFERENCE_PREFIX = "ALDR"
+REFERENCE_PREFIX = "VEL"
 REFERENCE_RANDOM_LENGTH = 4
 
 
@@ -35,7 +35,7 @@ class ReservationActionError(Exception):
 
 def generate_booking_reference(booking_date: date | None = None) -> str:
     """
-    Generate a unique, human-readable booking reference such as ALDR-20261215-7K4M.
+    Generate a unique, human-readable booking reference such as VEL-20261215-7K4M.
 
     Checks the database to guarantee uniqueness even under high booking volume.
     """

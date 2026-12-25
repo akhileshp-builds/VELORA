@@ -45,7 +45,7 @@
       </nav>
 
       <div class="admin-sidebar-footer">
-        <div class="small" style="color: rgba(247, 244, 238, 0.85);">
+        <div class="small admin-signed-in-text">
           Signed in as <strong>{{ request.user.username }}</strong>
         </div>
         <form method="post" action="{% url 'reservations:admin_logout' %}">

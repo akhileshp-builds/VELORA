@@ -60,7 +60,7 @@ class CustomerReservationTests(TestCase):
 
         booking = Reservation.objects.select_related("customer").first()
         self.assertEqual(booking.status, Reservation.Status.PENDING)
-        self.assertTrue(booking.booking_reference.startswith("ALDR-"))
+        self.assertTrue(booking.booking_reference.startswith("VEL-"))
         self.assertEqual(booking.customer.customer_name, "Clara Bennett")
         self.assertEqual(booking.guests, 4)
 

@@ -210,7 +210,7 @@ VELORA follows Django's **MVT (Model–View–Template)** architecture enhanced 
 #### A. Customer Booking Flow
 1. **Browse:** Guest opens `/` (`views.home`) and clicks **Book a Table** (`/reserve/`).
 2. **Submit & Validate:** Guest fills out `ReservationRequestForm` (`forms.py`) — name, email, phone, date, time, guests, optional note. Server rejects past dates, invalid emails/phones, or `< 1` guests.
-3. **Save Atomically:** `services.create_reservation_record()` creates/updates the `Customer`, generates a unique reference (`ALDR-YYYYMMDD-XXXX`), and saves the `Reservation` with status `Pending` in `db.sqlite3`.
+3. **Save Atomically:** `services.create_reservation_record()` creates/updates the `Customer`, generates a unique reference (`VEL-YYYYMMDD-XXXX`), and saves the `Reservation` with status `Pending` in `db.sqlite3`.
 4. **Confirmation (PRG Pattern):** View redirects to `/confirmation/<booking_reference>/` (`views.booking_confirmation`), preventing duplicate submissions on browser refresh.
 5. **Lookup & Cancel:** Returning guests search at `/manage-booking/` (`BookingLookupForm`) and can cancel upcoming `Pending` or `Confirmed` bookings via `services.cancel_reservation_by_customer()`.
 
@@ -337,7 +337,7 @@ git push origin main
 ### Customer Experience
 - **Fine-Dining Homepage (`/`)**: Introduces VELORA with its tagline (*"Where Every Meal Becomes a Memory."*), hero photography, hours of service, address, host desk details, and booking guide.
 - **Online Table Reservation Form (`/reserve/`)**: Server-validated booking form enforcing required fields, valid email/phone formats, no past dates, and at least 1 guest.
-- **Unique Booking Reference (`/confirmation/<booking_reference>/`)**: Uses Post/Redirect/Get (PRG) to avoid duplicate submissions, generates a copyable reference (`ALDR-YYYYMMDD-XXXX`), and shows booking status.
+- **Unique Booking Reference (`/confirmation/<booking_reference>/`)**: Uses Post/Redirect/Get (PRG) to avoid duplicate submissions, generates a copyable reference (`VEL-YYYYMMDD-XXXX`), and shows booking status.
 - **Returning Guest Lookup (`/manage-booking/`)**: Locates a reservation using booking reference and email (case-insensitive).
 - **Online Cancellation (`/confirmation/<booking_reference>/cancel/`)**: Guests can cancel `Pending` or `Confirmed` bookings for today or future dates (with email verification if opened in a new session).
 

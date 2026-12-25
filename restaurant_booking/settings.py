@@ -11,6 +11,7 @@ import sys
 
 from django.core.exceptions import ImproperlyConfigured
 from django.core.management.utils import get_random_secret_key
+import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 RUNNING_TESTS = "test" in sys.argv
@@ -94,16 +95,22 @@ DEBUG = parse_bool_env("DJANGO_DEBUG", default=False)
 
 SECRET_KEY = resolve_secret_key(debug=DEBUG, running_tests=RUNNING_TESTS)
 
-ALLOWED_HOSTS = parse_csv_env("DJANGO_ALLOWED_HOSTS", default="127.0.0.1,localhost")
+ALLOWED_HOSTS = parse_csv_env(
+    "DJANGO_ALLOWED_HOSTS",
+    default="127.0.0.1,localhost" if (DEBUG or RUNNING_TESTS) else "",
+)
+if not DEBUG and not RUNNING_TESTS:
+    if not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS:
+        raise ImproperlyConfigured(
+            "DJANGO_ALLOWED_HOSTS must list explicit hostnames (no wildcards) "
+            "when DJANGO_DEBUG is False."
+        )
 
 CSRF_TRUSTED_ORIGINS = parse_csv_env(
     "DJANGO_CSRF_TRUSTED_ORIGINS",
     default="",
     strip_trailing_slash=True,
 )
-_app_url = os.environ.get("APP_URL", "").strip().rstrip("/")
-if _app_url.startswith(("http://", "https://")) and _app_url not in CSRF_TRUSTED_ORIGINS:
-    CSRF_TRUSTED_ORIGINS.append(_app_url)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -117,6 +124,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -127,19 +135,16 @@ MIDDLEWARE = [
 
 # Production-hardened defaults whenever DEBUG is False (outside Django's HTTP test client).
 if not DEBUG and not RUNNING_TESTS:
-    SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SECURE = True
-    SECURE_CONTENT_TYPE_NOSNIFF = True
-    X_FRAME_OPTIONS = "DENY"
-
-# Support embedded preview iframes only when explicitly enabled via environment variable.
-if parse_bool_env("DJANGO_ALLOW_IFRAME_PREVIEW", default=False):
-    MIDDLEWARE.remove("django.middleware.clickjacking.XFrameOptionsMiddleware")
-    SESSION_COOKIE_SAMESITE = "None"
-    SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SAMESITE = "None"
-    CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = parse_bool_env("DJANGO_SECURE_SSL_REDIRECT", default=True)
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_SECURE_HSTS_SECONDS", "31536000"))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = "same-origin"
+    X_FRAME_OPTIONS = "DENY"
 
 ROOT_URLCONF = "restaurant_booking.urls"
 
@@ -162,12 +167,22 @@ TEMPLATES = [
 WSGI_APPLICATION = "restaurant_booking.wsgi.application"
 ASGI_APPLICATION = "restaurant_booking.asgi.application"
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+_database_url = os.environ.get("DATABASE_URL", "").strip()
+if _database_url:
+    DATABASES = {
+        "default": dj_database_url.parse(
+            _database_url,
+            conn_max_age=600,
+            ssl_require=not DEBUG and not RUNNING_TESTS,
+        )
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -193,9 +208,62 @@ STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": (
+            "whitenoise.storage.CompressedManifestStaticFilesStorage"
+            if not DEBUG and not RUNNING_TESTS
+            else "django.contrib.staticfiles.storage.StaticFilesStorage"
+        ),
+    },
+}
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Authentication redirects for the custom protected administrator dashboard.
 LOGIN_URL = "reservations:admin_login"
 LOGIN_REDIRECT_URL = "reservations:admin_dashboard"
 LOGOUT_REDIRECT_URL = "reservations:home"
+
+# Console logging so errors and warnings appear in deployment platform logs.
+DJANGO_LOG_LEVEL = os.environ.get("DJANGO_LOG_LEVEL", "INFO").strip().upper() or "INFO"
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "standard": {
+            "format": "[{asctime}] {levelname} {name}: {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "standard",
+        },
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": DJANGO_LOG_LEVEL,
+    },
+    "loggers": {
+        "django": {
+            "handlers": ["console"],
+            "level": DJANGO_LOG_LEVEL,
+            "propagate": False,
+        },
+        "django.request": {
+            "handlers": ["console"],
+            "level": "ERROR",
+            "propagate": False,
+        },
+        "reservations": {
+            "handlers": ["console"],
+            "level": DJANGO_LOG_LEVEL,
+            "propagate": False,
+        },
+    },
+}
