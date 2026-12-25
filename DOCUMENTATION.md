@@ -9,7 +9,7 @@ Welcome to the complete developer guide for **VELORA — Restaurant Table Reserv
 ### What the Application Does
 The Restaurant Table Reservation System is a server-rendered **Python / Django** web application with two core experiences:
 
-1. **Customer Experience**: Guests browse essential restaurant information, submit a table reservation request, immediately receive a unique human-readable booking reference (for example, `ALDR-20261215-7K4M`), review their booking confirmation, look up an existing booking later by reference and email, and cancel an upcoming reservation under simple, documented rules.
+1. **Customer Experience**: Guests browse essential restaurant information, submit a table reservation request, immediately receive a unique human-readable booking reference (for example, `VEL-20261215-7K4M`), review their booking confirmation, look up an existing booking later by reference and email, and cancel an upcoming reservation under simple, documented rules.
 2. **Administrator Experience**: Authenticated staff users (`is_staff=True`) log in securely, view reservation totals and per-status counts, search bookings by customer name or booking reference, filter by status, inspect complete reservation details, assign or clear table numbers manually, and approve, reject, or cancel bookings while preventing same-table/same-time booking conflicts.
 
 ### Objectives (from `Restaurant_Table_Reservation_System_Requirements.pdf`)
@@ -22,9 +22,11 @@ The Restaurant Table Reservation System is a server-rendered **Python / Django**
 ### Verified Technology Stack
 | Layer | Technology | Version / Source | Role |
 | :--- | :--- | :--- | :--- |
-| Language | Python | 3.11+ | Backend application logic |
-| Web Framework | Django | `>=5.1,<5.2` (`requirements.txt`) | Routing, middleware, views, forms, ORM, authentication, templates, admin |
-| Database | SQLite3 | Built into Python (`db.sqlite3`) | Relational file database managed by Django migrations |
+| Language | Python | 3.11–3.14 | Backend application logic |
+| Web Framework | Django | `>=5.2,<5.3` LTS (`requirements.txt`) | Routing, middleware, views, forms, ORM, authentication, templates, admin |
+| Production WSGI Server | Gunicorn | `>=23.0,<24.0` (`Procfile`) | Serves the Django app in production behind a reverse proxy |
+| Static Asset Serving | WhiteNoise | `>=6.8,<7.0` (`CompressedManifestStaticFilesStorage`) | Serves compressed, cache-busted static files directly from Django |
+| Database | SQLite3 / PostgreSQL (optional) | `db.sqlite3` locally; `dj-database-url>=2.3,<3.0` (`DATABASE_URL`) in production | Relational database managed by Django migrations (`psycopg[binary]` optional) |
 | Server Templates | HTML5 + Django Templates | Built into Django | Server-rendered semantic HTML with template inheritance & auto-escaping |
 | Styling | Bootstrap 5.3.3 + Custom CSS3 | jsDelivr CDN + `static/css/style.css` | Responsive 12-column grid/utilities + bespoke fine-dining visual design |
 | Typography | Google Fonts | `Cormorant Garamond`, `Plus Jakarta Sans`, `JetBrains Mono` | Display serif headings, readable sans body copy, monospace booking codes |
@@ -56,7 +58,7 @@ Django uses the **MVT (Model–View–Template)** pattern. To keep code clean an
 
 ### How an HTTP Request Moves Through the Application
 1. **Browser** sends an HTTP `GET` or `POST` request (e.g., `POST /reserve/`).
-2. **Django Middleware (`restaurant_booking/settings.py`)** processes the request in order: security headers, session loading (`request.session`), URL normalization, CSRF verification (`CsrfViewMiddleware`), user loading (`request.user`), flash messages, and clickjacking protection.
+2. **Django Middleware (`restaurant_booking/settings.py`)** processes the request in order: security headers (`SecurityMiddleware`), compressed static file serving (`WhiteNoiseMiddleware`), session loading (`request.session`), URL normalization, CSRF verification (`CsrfViewMiddleware`), user loading (`request.user`), flash messages, and clickjacking protection.
 3. **Root URL Router (`restaurant_booking/urls.py`)** sends `/admin/...` to Django's built-in admin site (`reservations/admin.py`) and delegates all other paths to `reservations/urls.py`.
 4. **App URL Router (`reservations/urls.py`)** matches the URL pattern (capturing path parameters like `<str:booking_reference>` or `<int:pk>`) and invokes the corresponding view function in `reservations/views.py`.
 5. **View (`reservations/views.py`)** validates HTTP method and staff access (`@_staff_required`), binds incoming data to a form in `reservations/forms.py`, and delegates database reads/writes and business rules to `reservations/services.py`.
@@ -69,7 +71,7 @@ Django uses the **MVT (Model–View–Template)** pattern. To keep code clean an
 ```mermaid
 flowchart LR
     Browser["Browser<br/>(HTML5 / Bootstrap 5 / main.js)"]
-    Middleware["Django Middleware<br/>(Security, Session, CSRF, Auth, Messages)"]
+    Middleware["Django Middleware<br/>(Security, WhiteNoise, Session, CSRF, Auth, Messages)"]
     RootURL["restaurant_booking/urls.py"]
     DjangoAdmin["Django Admin (/admin/)<br/>reservations/admin.py"]
     AppURL["reservations/urls.py<br/>(namespace: reservations)"]
@@ -124,7 +126,8 @@ Every file listed below has been verified directly against the repository:
 ```text
 .
 ├── manage.py                                 # Django CLI entry point (runserver, migrate, check, test, createsuperuser)
-├── requirements.txt                          # Python dependency specification: Django>=5.1,<5.2
+├── Procfile                                  # Production Gunicorn process definition (web: gunicorn ...)
+├── requirements.txt                          # Python dependencies: Django 5.2 LTS, gunicorn, whitenoise, dj-database-url
 ├── .env.example                              # Safe environment variable template (contains NO real secrets)
 ├── .gitignore                                # Excludes __pycache__, .venv, db.sqlite3, staticfiles, .env, node_modules
 ├── README.md                                 # Quick overview and startup instructions
@@ -181,7 +184,7 @@ Every file listed below has been verified directly against the repository:
         └── private-salon.jpg                 # Homepage "How Reservations Work" editorial photograph
 ```
 
-> **Note on Hosting Preview Files**: In this hosted AI Studio workspace, auxiliary wrapper files (`server.ts`, `package.json`, `bun.lock`, `index.html`, `metadata.json`, `tsconfig.json`, `vite.config.ts`, `src/`, and the uploaded requirements PDF under `public/assets/aistudio/`) exist solely so the cloud preview container can bootstrap a Python virtual environment, run `manage.py migrate`, seed demo records once, and launch `manage.py runserver 0.0.0.0:3000`. When running locally or deploying standalone, the Django application requires **only** Python, `requirements.txt`, `manage.py`, `restaurant_booking/`, `reservations/`, `templates/`, and `static/`.
+> **Note**: This repository is a clean, standalone **Python / Django** application. All leftover AI Studio / React / Vite wrapper files have been removed so only Django files (`manage.py`, `requirements.txt`, `Procfile`, `restaurant_booking/`, `reservations/`, `templates/`, and `static/`) remain.
 
 ---
 
@@ -204,7 +207,7 @@ erDiagram
 
     RESERVATION {
         bigint id PK "BigAutoField primary key"
-        varchar_24 booking_reference UK "Indexed unique code e.g. ALDR-20261215-7K4M"
+        varchar_24 booking_reference UK "Indexed unique code e.g. VEL-20261215-7K4M"
         bigint customer_id FK "ForeignKey(Customer, on_delete=CASCADE)"
         date booking_date "Indexed requested dining date"
         time booking_time "Requested arrival time"
@@ -232,7 +235,7 @@ erDiagram
 | Field | Django Field Type | Exact Options / Constraints | Purpose |
 | :--- | :--- | :--- | :--- |
 | `id` | `BigAutoField` (auto-created) | `primary_key=True` | Unique numeric reservation record ID |
-| `booking_reference` | `CharField` | `max_length=24`, `unique=True`, `editable=False`, `db_index=True`, `verbose_name="Booking Reference"` | Unique readable code generated automatically on save (`ALDR-YYYYMMDD-XXXX`) |
+| `booking_reference` | `CharField` | `max_length=24`, `unique=True`, `editable=False`, `db_index=True`, `verbose_name="Booking Reference"` | Unique readable code generated automatically on save (`VEL-YYYYMMDD-XXXX`) |
 | `customer` | `ForeignKey` | `Customer`, `on_delete=models.CASCADE`, `related_name="reservations"`, `verbose_name="Customer"` | Many-to-one link to `Customer`; deleting a customer deletes their reservations; `customer.reservations.all()` fetches all bookings for that customer |
 | `booking_date` | `DateField` | `db_index=True`, `verbose_name="Booking Date"` | Requested dining date |
 | `booking_time` | `TimeField` | Required, `verbose_name="Booking Time"` | Requested dining arrival time |
@@ -429,12 +432,12 @@ This section explains **every Python file, constant, class, method, and function
 2. **`parse_bool_env(name: str, default: bool = False) -> bool`**
    - **Why it exists**: Environment variables are always strings in Python (`bool("False")` would dangerously evaluate to `True`!). Strict boolean parsing prevents accidentally running `DEBUG=True` in production.
    - **How it works internally**: Reads `os.environ.get(name)`. If unset (`None`), returns `default`. Otherwise lowercases and strips the string, matching against `TRUE_VALUES` or `FALSE_VALUES`. Any typo (such as `"flase"`) immediately raises `ImproperlyConfigured`.
-   - **Where it is called**: Sets `DEBUG` (default `False`) and checks `DJANGO_ALLOW_IFRAME_PREVIEW` (default `False`). Unit-tested in `SettingsEnvironmentConfigTests`.
+   - **Where it is called**: Sets `DEBUG` (default `False`) and `SECURE_SSL_REDIRECT` (default `True` when `DEBUG=False`). Unit-tested in `SettingsEnvironmentConfigTests`.
 
 3. **`parse_csv_env(name: str, default: str = "", *, strip_trailing_slash: bool = False) -> list[str]`**
    - **Why it exists**: Django expects `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` as Python lists, whereas environment variables are single strings.
    - **How it works internally**: Splits `os.environ.get(name, default)` on commas, strips whitespace from each entry, optionally removes trailing slashes (required by Django for `CSRF_TRUSTED_ORIGINS`), discards blanks, and deduplicates while preserving order.
-   - **Where it is called**: Builds `ALLOWED_HOSTS` (default `"127.0.0.1,localhost"`) and `CSRF_TRUSTED_ORIGINS` (default `""`, `strip_trailing_slash=True`). Unit-tested in `SettingsEnvironmentConfigTests`.
+   - **Where it is called**: Builds `ALLOWED_HOSTS` (defaults to `"127.0.0.1,localhost"` only in dev/test; strictly required with no `*` wildcard when `DEBUG=False`) and `CSRF_TRUSTED_ORIGINS` (default `""`, `strip_trailing_slash=True`). Unit-tested in `SettingsEnvironmentConfigTests`.
 
 4. **`resolve_secret_key(debug: bool, running_tests: bool = False) -> str`**
    - **Why it exists**: Guarantees zero hardcoded secrets in source code while remaining effortless to run during local development and tests.
@@ -442,16 +445,22 @@ This section explains **every Python file, constant, class, method, and function
    - **Where it is called**: Computes `SECRET_KEY` during settings initialization and is unit-tested in `SettingsEnvironmentConfigTests`.
 
 #### Key Django Settings Blocks
-- **`APP_URL` CSRF Support**: If a hosting platform injects `APP_URL` starting with `http://` or `https://`, `settings.py` appends it (minus trailing slash) to `CSRF_TRUSTED_ORIGINS` if not already listed.
 - **`INSTALLED_APPS`**: Registers Django's 6 core apps (`admin`, `auth`, `contenttypes`, `sessions`, `messages`, `staticfiles`) plus `"reservations.apps.ReservationsConfig"`.
-- **`MIDDLEWARE`**: Activates Django's standard 7-layer middleware stack (`SecurityMiddleware`, `SessionMiddleware`, `CommonMiddleware`, `CsrfViewMiddleware`, `AuthenticationMiddleware`, `MessageMiddleware`, `XFrameOptionsMiddleware`).
-- **Production Hardening (`if not DEBUG and not RUNNING_TESTS`)**: Automatically turns on `SESSION_COOKIE_SECURE = True`, `CSRF_COOKIE_SECURE = True`, `SECURE_CONTENT_TYPE_NOSNIFF = True`, and `X_FRAME_OPTIONS = "DENY"`.
-- **Optional Embedded Preview Mode (`DJANGO_ALLOW_IFRAME_PREVIEW`)**: Off by default (`False`). Only when explicitly enabled (e.g., by the AI Studio iframe preview wrapper `server.ts`), removes `XFrameOptionsMiddleware`, sets `SameSite="None"` + `Secure=True` on session/CSRF cookies, and trusts `X-Forwarded-Proto: https`.
+- **`MIDDLEWARE`**: Activates Django's 8-layer stack with **`WhiteNoiseMiddleware`** immediately after `SecurityMiddleware` (`SecurityMiddleware`, `WhiteNoiseMiddleware`, `SessionMiddleware`, `CommonMiddleware`, `CsrfViewMiddleware`, `AuthenticationMiddleware`, `MessageMiddleware`, `XFrameOptionsMiddleware`).
+- **Production Hardening (`if not DEBUG and not RUNNING_TESTS`)**: Automatically enforces:
+  - `ALLOWED_HOSTS`: must list explicit hostnames (empty list or `*` raises `ImproperlyConfigured`).
+  - `SECURE_SSL_REDIRECT = parse_bool_env("DJANGO_SECURE_SSL_REDIRECT", default=True)`
+  - `SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")`
+  - `SESSION_COOKIE_SECURE = True` & `CSRF_COOKIE_SECURE = True`
+  - `SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_SECURE_HSTS_SECONDS", "31536000"))`
+  - `SECURE_HSTS_INCLUDE_SUBDOMAINS = True` & `SECURE_HSTS_PRELOAD = True`
+  - `SECURE_CONTENT_TYPE_NOSNIFF = True`, `SECURE_REFERRER_POLICY = "same-origin"`, and `X_FRAME_OPTIONS = "DENY"`
 - **`TEMPLATES`**: Uses `DjangoTemplates` with `DIRS = [BASE_DIR / "templates"]`, `APP_DIRS = True`, and the 4 standard context processors (`debug`, `request`, `auth`, `messages`). Having `request` in context processors is what lets templates access `request.user`, `request.resolver_match`, and `request.get_full_path`.
-- **`DATABASES`**: Configures SQLite3 at `BASE_DIR / "db.sqlite3"`.
+- **`DATABASES`**: Parses `DATABASE_URL` via `dj_database_url` (with `conn_max_age=600` and `ssl_require=True` in production) when provided; otherwise defaults to local SQLite3 at `BASE_DIR / "db.sqlite3"`.
 - **`AUTH_PASSWORD_VALIDATORS`**: Enables Django's 4 built-in password strength validators (`UserAttributeSimilarityValidator`, `MinimumLengthValidator`, `CommonPasswordValidator`, `NumericPasswordValidator`).
 - **Internationalization & Time Zone**: `LANGUAGE_CODE = "en-us"`, `TIME_ZONE = os.environ.get("DJANGO_TIME_ZONE", "UTC").strip() or "UTC"`, `USE_I18N = True`, `USE_TZ = True`.
-- **Static Files**: `STATIC_URL = "/static/"`, `STATICFILES_DIRS = [BASE_DIR / "static"]`, `STATIC_ROOT = BASE_DIR / "staticfiles"`.
+- **Static Files & `STORAGES`**: `STATIC_URL = "/static/"`, `STATICFILES_DIRS = [BASE_DIR / "static"]`, `STATIC_ROOT = BASE_DIR / "staticfiles"`. Uses `whitenoise.storage.CompressedManifestStaticFilesStorage` in production (`not DEBUG and not RUNNING_TESTS`) and `StaticFilesStorage` locally/in tests.
+- **Console `LOGGING`**: Sends structured timestamped logs (`[{asctime}] {levelname} {name}: {message}`) to stdout/stderr at `DJANGO_LOG_LEVEL` (default `INFO`, with `django.request` at `ERROR`) so deployment platforms capture runtime errors automatically.
 - **Authentication Redirects**: `LOGIN_URL = "reservations:admin_login"`, `LOGIN_REDIRECT_URL = "reservations:admin_dashboard"`, `LOGOUT_REDIRECT_URL = "reservations:home"`.
 
 ---
@@ -508,14 +517,14 @@ This section explains **every Python file, constant, class, method, and function
 
 #### Module Constants & Custom Exceptions
 - `REFERENCE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"`: 32 visually distinct characters (omitting `0`, `O`, `1`, `I`) so guests can read booking codes aloud over the phone without ambiguity.
-- `REFERENCE_PREFIX = "ALDR"` and `REFERENCE_RANDOM_LENGTH = 4`: Produces compact codes like `ALDR-20261215-7K4M`.
+- `REFERENCE_PREFIX = "VEL"` and `REFERENCE_RANDOM_LENGTH = 4`: Produces compact codes like `VEL-20261215-7K4M`.
 - **`BookingConflictError(Exception)`**: Raised when confirming or reassigning a table would collide with an existing `Confirmed` reservation. Stores `self.conflicting_reservation` alongside the readable message.
 - **`ReservationActionError(Exception)`**: Raised when a requested cancellation or status transition violates business rules (e.g., invalid status value, cancelling a past booking, or mismatched verification email).
 
 #### Service Functions
 1. **`generate_booking_reference(booking_date: date | None = None) -> str`**
    - **Why it exists**: Generates unique, readable booking references without exposing sequential database primary keys.
-   - **How it works internally**: Formats `booking_date` (or `timezone.localdate()` fallback) as `YYYYMMDD`, loops generating 4 random characters via cryptographically secure `secrets.choice(REFERENCE_ALPHABET)`, builds `ALDR-YYYYMMDD-XXXX`, and checks `Reservation.objects.filter(booking_reference=candidate).exists()` until an unused code is found.
+   - **How it works internally**: Formats `booking_date` (or `timezone.localdate()` fallback) as `YYYYMMDD`, loops generating 4 random characters via cryptographically secure `secrets.choice(REFERENCE_ALPHABET)`, builds `VEL-YYYYMMDD-XXXX`, and checks `Reservation.objects.filter(booking_reference=candidate).exists()` until an unused code is found.
    - **Where it is called**: Called by `Reservation.save()` when `self.booking_reference` is empty.
 
 2. **`find_table_conflict(booking_date, booking_time, table_number, exclude_reservation_id=None) -> Reservation | None`**
@@ -713,7 +722,11 @@ Every import below was verified directly across all `.py` files in the repositor
 ### External Python Packages (`requirements.txt`)
 | Package | Version Constraint | Purpose |
 | :--- | :--- | :--- |
-| `Django` | `>=5.1,<5.2` | Complete web framework (automatically installs its core dependencies `asgiref` and `sqlparse`) |
+| `Django` | `>=5.2,<5.3` | Complete web framework (LTS, supports Python 3.11–3.14; installs `asgiref`, `sqlparse`, `tzdata`) |
+| `gunicorn` | `>=23.0,<24.0` | Production WSGI HTTP server launched via `Procfile` |
+| `whitenoise` | `>=6.8,<7.0` | Serves compressed, manifest-hashed static files without needing a separate Nginx layer |
+| `dj-database-url` | `>=2.3,<3.0` | Parses `DATABASE_URL` environment variable for PostgreSQL/cloud databases |
+| `psycopg[binary]` *(optional)* | `>=3.2,<4.0` | Commented out in `requirements.txt`; uncomment when migrating from SQLite to PostgreSQL |
 
 ### External Frontend Assets (Loaded via CDN in `templates/base.html`)
 | Library | Source | Purpose |
@@ -813,7 +826,7 @@ Everything runs inside `DOMContentLoaded` and is strictly progressive—every wo
 
 1. **Homepage (`/`)**: Guest explores VELORA's hours, location, culinary philosophy, and 3-step booking guide, then clicks **Book a Table**.
 2. **Reservation Submission (`/reserve/`)**: Guest submits name, email, phone, date, time, party size, and optional special request.
-3. **Validation & Atomic Persistence**: `ReservationRequestForm` validates and normalizes all inputs on the server; `create_reservation_record()` atomically inserts `Customer` and `Reservation` (`status="Pending"`), generating a unique `ALDR-YYYYMMDD-XXXX` reference via `Reservation.save()`.
+3. **Validation & Atomic Persistence**: `ReservationRequestForm` validates and normalizes all inputs on the server; `create_reservation_record()` atomically inserts `Customer` and `Reservation` (`status="Pending"`), generating a unique `VEL-YYYYMMDD-XXXX` reference via `Reservation.save()`.
 4. **PRG Confirmation (`/confirmation/<ref>/`)**: View remembers the booking reference in `request.session` and redirects (`302`) to the confirmation receipt so browser refreshes never create duplicates.
 5. **Guest Lookup & Self-Cancellation (`/manage-booking/` & `/confirmation/<ref>/cancel/`)**: Returning guests locate their booking by reference + email and can cancel if status is `Pending` or `Confirmed` and `booking_date >= today`.
 6. **Administrator Sign In (`/dashboard/login/`)**: Staff authenticate with Django's `AuthenticationForm`; non-staff accounts are rejected, and `next` redirect targets are validated against open redirects.
@@ -843,11 +856,13 @@ Everything runs inside `DOMContentLoaded` and is strictly progressive—every wo
 | :--- | :--- | :--- | :--- |
 | `DJANGO_SECRET_KEY` | High-entropy random string | Required when `DJANGO_DEBUG=False` | Signs session cookies, CSRF tokens, and cryptographic hashes. Missing key raises `ImproperlyConfigured` when `DEBUG=False` (outside tests); generates a temporary runtime key only in `DEBUG=True` or tests. |
 | `DJANGO_DEBUG` | Boolean (`True`/`False`, `1`/`0`, `yes`/`no`, `on`/`off`) | `False` | Controls debug error pages and local static serving. Raises `ImproperlyConfigured` on invalid non-boolean strings. |
-| `DJANGO_ALLOWED_HOSTS` | Comma-separated hostnames | `127.0.0.1,localhost` | Parsed into `ALLOWED_HOSTS` (trimmed & deduplicated) to prevent Host header spoofing. |
+| `DJANGO_ALLOWED_HOSTS` | Comma-separated hostnames | `127.0.0.1,localhost` *(dev/test only)* | Parsed into `ALLOWED_HOSTS` (trimmed & deduplicated). Must list explicit hostnames (no `*` wildcard) when `DJANGO_DEBUG=False`. |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | Comma-separated origins with scheme (`http://` or `https://`) | `[]` (empty list) | Parsed into `CSRF_TRUSTED_ORIGINS` (trailing slashes stripped) for HTTPS/proxy deployments. |
 | `DJANGO_TIME_ZONE` | IANA time zone string | `UTC` | Sets Django's `TIME_ZONE` (e.g., `UTC`, `America/Los_Angeles`, `Europe/London`, `Asia/Kolkata`). |
-| `APP_URL` *(optional hosting var)* | Full origin URL (`https://...`) | *(unset)* | Automatically appended to `CSRF_TRUSTED_ORIGINS` if provided by a cloud host. |
-| `DJANGO_ALLOW_IFRAME_PREVIEW` *(optional preview var)* | Boolean | `False` | Leave unset/`False` for normal deployments. Only enabled by embedded preview sandboxes to allow cross-origin iframe cookies. |
+| `DATABASE_URL` *(optional production var)* | Connection URI (`postgres://...`) | *(unset → SQLite `db.sqlite3`)* | Parsed by `dj-database-url` with `conn_max_age=600` and `ssl_require=True` in production. |
+| `DJANGO_SECURE_SSL_REDIRECT` | Boolean | `True` *(when `DEBUG=False`)* | Redirects HTTP requests to HTTPS in production. |
+| `DJANGO_SECURE_HSTS_SECONDS` | Integer (seconds) | `31536000` *(when `DEBUG=False`)* | Sets HSTS max-age header (`1 year`) with subdomains and preload enabled. |
+| `DJANGO_LOG_LEVEL` | Log level string | `INFO` | Controls stdout/stderr console logging level (`INFO`, `WARNING`, `ERROR`). |
 
 #### Local Configuration (Windows PowerShell)
 1. Copy `.env.example` to `.env`:
@@ -896,7 +911,7 @@ python -m venv .venv
 # 4. Install Django from requirements.txt
 pip install -r requirements.txt
 ```
-*Installs Django 5.1 (and its dependencies `asgiref` and `sqlparse`).*
+*Installs Django 5.2 LTS and production packages (`gunicorn`, `whitenoise`, `dj-database-url`, plus Django's dependencies `asgiref`, `sqlparse`, and `tzdata`).*
 
 ```powershell
 # 5. Create your local .env file from the safe template
@@ -965,7 +980,7 @@ The test suite contains **24 verified tests** across 3 `TestCase` classes:
 ### `CustomerReservationTests` (11 tests)
 1. `test_homepage_loads_with_restaurant_details` — Verifies `/` returns `200` and renders restaurant details and booking CTA.
 2. `test_reservation_form_page_loads` — Verifies `/reserve/` returns `200` and renders the form heading.
-3. `test_valid_reservation_is_saved_and_redirects_to_confirmation` — Submits a valid booking, asserts 1 `Customer` and 1 `Reservation` created with `status="Pending"` and `ALDR-...` reference, verifies `302` redirect to confirmation, and confirms confirmation page content.
+3. `test_valid_reservation_is_saved_and_redirects_to_confirmation` — Submits a valid booking, asserts 1 `Customer` and 1 `Reservation` created with `status="Pending"` and `VEL-...` reference, verifies `302` redirect to confirmation, and confirms confirmation page content.
 4. `test_booking_references_are_unique_across_multiple_bookings` — Submits two bookings and asserts distinct `booking_reference` values.
 5. `test_missing_required_fields_are_rejected` — Submits empty POST and asserts errors on all 6 required fields (`customer_name`, `email`, `phone`, `booking_date`, `booking_time`, `guests`).
 6. `test_invalid_email_is_rejected` — Rejects malformed email address with zero rows saved.
@@ -1013,4 +1028,5 @@ These features are intentionally excluded to stay strictly compliant with the co
 - **Dedicated Dining Table & Turn-Time Model**: Introduce a `DiningTable` model with seating capacities and duration-window conflict checks (e.g., 90-minute overlapping seatings).
 - **Dynamic Service-Hour Validation**: Enforce day-of-week operating hours (e.g., closed Mondays) inside `ReservationRequestForm`.
 - **Pagination & CSV Export**: Add `django.core.paginator.Paginator` and CSV export to `/dashboard/bookings/` as reservation volume grows.
-- **Production Infrastructure**: Serve static files via WhiteNoise or CDN, run behind Gunicorn + Nginx, and migrate from SQLite to PostgreSQL.
+- **PostgreSQL Database Migration**: Uncomment `psycopg[binary]` in `requirements.txt` and provide `DATABASE_URL` in production hosting (already supported by `dj-database-url` in `settings.py`).
+- **Reverse Proxy / CDN Tuning**: Place the Gunicorn + WhiteNoise app behind a managed platform proxy (Render, Railway, Fly.io, Heroku) or Nginx with automated TLS certificates.
