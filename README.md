@@ -286,8 +286,6 @@ VELORA/
         └── private-salon.jpg             # Private salon / dining room photo
 ```
 
-*(Note: Root files `package.json`, `server.ts`, `tsconfig.json`, `vite.config.ts`, `index.html`, `metadata.json`, `src/`, and `public/` are only an AI Studio container preview wrapper and are **not** used when running Django locally.)*
-
 ### Quick Summary of Folders
 | Folder | Role |
 | :--- | :--- |
