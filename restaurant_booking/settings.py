@@ -168,14 +168,40 @@ WSGI_APPLICATION = "restaurant_booking.wsgi.application"
 ASGI_APPLICATION = "restaurant_booking.asgi.application"
 
 _database_url = os.environ.get("DATABASE_URL", "").strip()
+_postgres_db = os.environ.get("POSTGRES_DB", "").strip()
+_db_ssl_require = parse_bool_env(
+    "DB_SSL_REQUIRE",
+    default=not DEBUG and not RUNNING_TESTS,
+)
+
 if _database_url:
     DATABASES = {
         "default": dj_database_url.parse(
             _database_url,
-            conn_max_age=600,
-            ssl_require=not DEBUG and not RUNNING_TESTS,
+            conn_max_age=int(os.environ.get("DB_CONN_MAX_AGE", "600")),
+            conn_health_checks=True,
+            ssl_require=_db_ssl_require,
         )
     }
+elif _postgres_db:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": _postgres_db,
+            "USER": os.environ.get("POSTGRES_USER", "").strip(),
+            "PASSWORD": os.environ.get("POSTGRES_PASSWORD", ""),
+            "HOST": os.environ.get("POSTGRES_HOST", "localhost").strip(),
+            "PORT": os.environ.get("POSTGRES_PORT", "5432").strip(),
+            "CONN_MAX_AGE": int(os.environ.get("DB_CONN_MAX_AGE", "600")),
+            "CONN_HEALTH_CHECKS": True,
+            "OPTIONS": {"sslmode": "require"} if _db_ssl_require else {},
+        }
+    }
+elif not DEBUG and not RUNNING_TESTS:
+    raise ImproperlyConfigured(
+        "PostgreSQL configuration (DATABASE_URL or POSTGRES_DB) is required "
+        "when DJANGO_DEBUG is False."
+    )
 else:
     DATABASES = {
         "default": {
