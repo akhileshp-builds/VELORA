@@ -9,7 +9,7 @@ and easy to unit test.
 from datetime import date, time
 import secrets
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Q, QuerySet
 from django.utils import timezone
 
@@ -19,12 +19,17 @@ from .models import Customer, Reservation
 REFERENCE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 REFERENCE_PREFIX = "VEL"
 REFERENCE_RANDOM_LENGTH = 4
+OVERLAP_CONSTRAINT_NAME = "exclude_overlapping_active_table_reservations"
 
 
 class BookingConflictError(Exception):
-    """Raised when confirming or assigning a table conflicts with an existing confirmed booking."""
+    """Raised when confirming or assigning a table conflicts with an existing active booking."""
 
-    def __init__(self, message: str, conflicting_reservation: Reservation):
+    def __init__(
+        self,
+        message: str,
+        conflicting_reservation: Reservation | None = None,
+    ):
         super().__init__(message)
         self.conflicting_reservation = conflicting_reservation
 
@@ -75,6 +80,43 @@ def find_table_conflict(
     return queryset.first()
 
 
+def _is_overlap_constraint_error(exc: IntegrityError) -> bool:
+    """Return True if an IntegrityError originated from the PostgreSQL exclusion constraint."""
+    error_text = str(exc).lower()
+    return (
+        OVERLAP_CONSTRAINT_NAME in error_text
+        or "exclusion" in error_text
+        or "conflicting key value violates exclusion constraint" in error_text
+    )
+
+
+def _save_with_conflict_handling(
+    reservation: Reservation,
+    update_fields: list[str] | None = None,
+) -> None:
+    """Persist reservation inside an atomic savepoint, mapping overlap errors to BookingConflictError."""
+    try:
+        with transaction.atomic():
+            if update_fields is not None:
+                reservation.save(update_fields=update_fields)
+            else:
+                reservation.save()
+    except IntegrityError as exc:
+        if _is_overlap_constraint_error(exc):
+            conflict = find_table_conflict(
+                booking_date=reservation.booking_date,
+                booking_time=reservation.booking_time,
+                table_number=reservation.table_number,
+                exclude_reservation_id=reservation.pk,
+            )
+            raise BookingConflictError(
+                "This table is no longer available for the selected date and time. "
+                "Please choose another table or time slot.",
+                conflicting_reservation=conflict,
+            ) from exc
+        raise
+
+
 @transaction.atomic
 def create_reservation_record(cleaned_data: dict) -> Reservation:
     """
@@ -87,7 +129,7 @@ def create_reservation_record(cleaned_data: dict) -> Reservation:
         email=cleaned_data["email"],
         phone=cleaned_data["phone"],
     )
-    reservation = Reservation.objects.create(
+    reservation = Reservation(
         customer=customer,
         booking_date=cleaned_data["booking_date"],
         booking_time=cleaned_data["booking_time"],
@@ -95,6 +137,7 @@ def create_reservation_record(cleaned_data: dict) -> Reservation:
         special_request=cleaned_data.get("special_request", ""),
         status=Reservation.Status.PENDING,
     )
+    _save_with_conflict_handling(reservation)
     return reservation
 
 
@@ -185,7 +228,7 @@ def update_reservation_status(
         reservation.table_number = effective_table
         update_fields.append("table_number")
 
-    reservation.save(update_fields=update_fields)
+    _save_with_conflict_handling(reservation, update_fields=update_fields)
     return reservation
 
 
@@ -210,7 +253,7 @@ def assign_reservation_table(
         )
 
     reservation.table_number = table_number
-    reservation.save(update_fields=["table_number"])
+    _save_with_conflict_handling(reservation, update_fields=["table_number"])
     return reservation
 
 

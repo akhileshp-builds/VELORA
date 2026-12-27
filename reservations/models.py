@@ -1,8 +1,11 @@
 """Database models for the Restaurant Table Reservation System."""
 
+from django.contrib.postgres.constraints import ExclusionConstraint
+from django.contrib.postgres.fields import RangeOperators
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.db.models import Q
 from django.utils import timezone
 
 
@@ -74,6 +77,18 @@ class Reservation(models.Model):
             models.Index(
                 fields=["booking_date", "booking_time", "table_number"],
                 name="res_date_time_table_idx",
+            ),
+        ]
+        constraints = [
+            ExclusionConstraint(
+                name="exclude_overlapping_active_table_reservations",
+                expressions=[
+                    ("table_number", RangeOperators.EQUAL),
+                    ("booking_date", RangeOperators.EQUAL),
+                    ("booking_time", RangeOperators.EQUAL),
+                ],
+                condition=Q(table_number__isnull=False)
+                & ~Q(status__in=["Cancelled", "Rejected"]),
             ),
         ]
 

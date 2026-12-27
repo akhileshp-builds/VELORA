@@ -109,16 +109,20 @@ def create_reservation(request: HttpRequest) -> HttpResponse:
     if request.method == "POST":
         form = ReservationRequestForm(request.POST)
         if form.is_valid():
-            reservation = create_reservation_record(form.cleaned_data)
-            _remember_verified_reference(request, reservation.booking_reference)
-            messages.success(
-                request,
-                f"Your reservation request ({reservation.booking_reference}) has been received.",
-            )
-            return redirect(
-                "reservations:confirmation",
-                booking_reference=reservation.booking_reference,
-            )
+            try:
+                reservation = create_reservation_record(form.cleaned_data)
+            except BookingConflictError as exc:
+                messages.error(request, str(exc))
+            else:
+                _remember_verified_reference(request, reservation.booking_reference)
+                messages.success(
+                    request,
+                    f"Your reservation request ({reservation.booking_reference}) has been received.",
+                )
+                return redirect(
+                    "reservations:confirmation",
+                    booking_reference=reservation.booking_reference,
+                )
         messages.error(request, "Please correct the highlighted fields and try again.")
     else:
         form = ReservationRequestForm()

@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ImproperlyConfigured
+from django.db import IntegrityError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -18,7 +19,9 @@ from restaurant_booking.settings import (
 from .models import Customer, Reservation
 from .services import (
     BookingConflictError,
+    OVERLAP_CONSTRAINT_NAME,
     assign_reservation_table,
+    create_reservation_record,
     find_table_conflict,
     update_reservation_status,
 )
@@ -225,7 +228,7 @@ class AdminDashboardAndConflictTests(TestCase):
             booking_date=self.future_date,
             booking_time=time(19, 30),
             guests=4,
-            table_number=5,
+            table_number=None,
             status=Reservation.Status.PENDING,
         )
 
@@ -327,12 +330,17 @@ class AdminDashboardAndConflictTests(TestCase):
 
         # Confirming booking two on Table 5 at the exact same date & time must raise conflict
         with self.assertRaises(BookingConflictError):
-            update_reservation_status(self.booking_two, Reservation.Status.CONFIRMED)
+            update_reservation_status(
+                self.booking_two,
+                Reservation.Status.CONFIRMED,
+                table_number=5,
+                table_number_provided=True,
+            )
 
         # Through the view, booking two remains Pending and conflict is reported
         response = self.client.post(
             reverse("reservations:update_booking_status", kwargs={"pk": self.booking_two.pk}),
-            {"status": Reservation.Status.CONFIRMED},
+            {"status": Reservation.Status.CONFIRMED, "table_number": 5},
             follow=True,
         )
         self.booking_two.refresh_from_db()
@@ -382,6 +390,61 @@ class AdminDashboardAndConflictTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["next"], target)
+
+    def test_exclusion_constraint_is_declared_on_reservation_model(self):
+        constraint_names = [c.name for c in Reservation._meta.constraints]
+        self.assertIn(OVERLAP_CONSTRAINT_NAME, constraint_names)
+
+    def test_integrity_error_from_exclusion_constraint_raises_booking_conflict_error(self):
+        pg_error = IntegrityError(
+            f'conflicting key value violates exclusion constraint "{OVERLAP_CONSTRAINT_NAME}"'
+        )
+
+        # Simulated race condition during status confirmation
+        with patch.object(Reservation, "save", side_effect=pg_error):
+            with self.assertRaises(BookingConflictError) as ctx:
+                update_reservation_status(self.booking_two, Reservation.Status.CONFIRMED)
+            self.assertIn("no longer available", str(ctx.exception))
+
+        # Simulated race condition during table assignment
+        with patch.object(Reservation, "save", side_effect=pg_error):
+            with self.assertRaises(BookingConflictError) as ctx:
+                assign_reservation_table(self.booking_two, 9)
+            self.assertIn("no longer available", str(ctx.exception))
+
+        # Simulated race condition during reservation creation
+        with patch.object(Reservation, "save", side_effect=pg_error):
+            with self.assertRaises(BookingConflictError) as ctx:
+                create_reservation_record(
+                    {
+                        "customer_name": "Race Guest",
+                        "email": "race@example.com",
+                        "phone": "+1 503 555 0199",
+                        "booking_date": self.future_date,
+                        "booking_time": time(19, 30),
+                        "guests": 2,
+                    }
+                )
+            self.assertIn("no longer available", str(ctx.exception))
+
+        # Unrelated IntegrityError must still propagate
+        with patch.object(Reservation, "save", side_effect=IntegrityError("NOT NULL constraint failed")):
+            with self.assertRaises(IntegrityError):
+                assign_reservation_table(self.booking_two, 9)
+
+    def test_exclusion_constraint_view_shows_friendly_error_instead_of_500(self):
+        self.client.force_login(self.staff_user)
+        pg_error = IntegrityError(
+            f'conflicting key value violates exclusion constraint "{OVERLAP_CONSTRAINT_NAME}"'
+        )
+        with patch.object(Reservation, "save", side_effect=pg_error):
+            response = self.client.post(
+                reverse("reservations:assign_booking_table", kwargs={"pk": self.booking_two.pk}),
+                {"table_number": 5},
+                follow=True,
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "no longer available")
 
 
 class SettingsEnvironmentConfigTests(TestCase):
